@@ -140,7 +140,7 @@ export default function Animales() {
   const [eliminandoId, setEliminandoId] = useState<number | null>(null)
 
   useEffect(() => {
-    Promise.allSettled([cargarAnimales<Animal>('Todos'), api.get('/ubicaciones-potreros')])
+    void Promise.allSettled([cargarAnimales<Animal>('Todos'), api.get('/ubicaciones-potreros')])
       .then(([a, p]) => {
         if (a.status === 'fulfilled') setAnimales(a.value)
         else setError('No se pudieron cargar los animales')

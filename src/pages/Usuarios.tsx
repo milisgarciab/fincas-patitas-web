@@ -5,6 +5,8 @@ import { aLista } from '../animalesLista'
 import { NOMBRE_ROL, puede } from '../permisos'
 import Modal from '../components/Modal'
 import BannerGranja from '../components/BannerGranja'
+import FichaResumen from '../components/FichaResumen'
+import { BotonesFormulario, Campo } from '../components/Formulario'
 import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Usuario {
@@ -34,35 +36,6 @@ const campo =
 
 const selector =
   'rounded-full border border-black/5 bg-white shadow-sm px-4 py-3 font-semibold text-marron focus:outline-none focus:ring-2 focus:ring-bosque/40'
-
-function Ficha({
-  icono: Icono,
-  fondo,
-  titulo,
-  valor,
-  colorValor = 'text-marron',
-}: {
-  icono: React.ComponentType<{ className?: string }>
-  fondo: string
-  titulo: string
-  valor: string
-  colorValor?: string
-}) {
-  return (
-    <div className="rounded-2xl bg-white shadow-sm p-4 flex items-center gap-3">
-      <span className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${fondo}`}>
-        <Icono className="w-7 h-7" />
-      </span>
-      <div>
-        {/* translate="no" evita que el traductor cambie "Empleados" por otra palabra */}
-        <p translate="no" className="text-sm font-semibold text-marron/80">
-          {titulo}
-        </p>
-        <p className={`font-display font-extrabold text-4xl leading-9 ${colorValor}`}>{valor}</p>
-      </div>
-    </div>
-  )
-}
 
 export default function Usuarios() {
   const gestiona = puede('usuarios.gestionar')
@@ -110,7 +83,7 @@ export default function Usuarios() {
   )
 
   useEffect(() => {
-    cargar().finally(() => setCargando(false))
+    void cargar().finally(() => setCargando(false))
   }, [cargar])
 
   const mensajeDe = (err: any, porDefecto: string) =>
@@ -230,34 +203,39 @@ export default function Usuarios() {
       {/* Fichas */}
       {!error && (
         <section className="grid gap-4 grid-cols-2 lg:grid-cols-5">
-          <Ficha
+          <FichaResumen
+            redonda
             icono={Users}
             fondo="bg-menta text-bosque"
             titulo="Total"
             valor={cargando ? '…' : String(usuarios.length)}
           />
-          <Ficha
+          <FichaResumen
+            redonda
             icono={ShieldCheck}
             fondo="bg-menta text-bosque"
             titulo="Administradores"
             valor={cargando ? '…' : String(contar(1))}
             colorValor="text-amber-600"
           />
-          <Ficha
+          <FichaResumen
+            redonda
             icono={UserCog}
             fondo="bg-menta text-bosque"
             titulo="Encargados"
             valor={cargando ? '…' : String(contar(2))}
             colorValor="text-amber-600"
           />
-          <Ficha
+          <FichaResumen
+            redonda
             icono={PawPrint}
             fondo="bg-menta text-bosque"
             titulo="Empleados"
             valor={cargando ? '…' : String(contar(3))}
             colorValor="text-amber-600"
           />
-          <Ficha
+          <FichaResumen
+            redonda
             icono={Ban}
             fondo="bg-red-100 text-red-600 dark:bg-red-900/30"
             titulo="Inactivos"
@@ -433,17 +411,15 @@ export default function Usuarios() {
       {creando && (
         <Modal titulo="Nuevo usuario" onCerrar={() => setCreando(false)}>
           <form onSubmit={crear} className="space-y-4">
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Nombre de usuario</label>
+            <Campo etiqueta="Nombre de usuario">
               <input
                 value={nNombre}
                 onChange={(e) => setNNombre(e.target.value)}
                 required
                 className={campo}
               />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Correo electrónico</label>
+            </Campo>
+            <Campo etiqueta="Correo electrónico">
               <input
                 type="email"
                 value={nCorreo}
@@ -451,18 +427,16 @@ export default function Usuarios() {
                 required
                 className={campo}
               />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Teléfono (opcional)</label>
+            </Campo>
+            <Campo etiqueta="Teléfono (opcional)">
               <input
                 type="tel"
                 value={nTelefono}
                 onChange={(e) => setNTelefono(e.target.value)}
                 className={campo}
               />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Contraseña</label>
+            </Campo>
+            <Campo etiqueta="Contraseña">
               <input
                 type="password"
                 value={nClave}
@@ -471,9 +445,8 @@ export default function Usuarios() {
                 minLength={8}
                 className={campo}
               />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Rol</label>
+            </Campo>
+            <Campo etiqueta="Rol">
               <select value={nRol} onChange={(e) => setNRol(e.target.value)} className={campo}>
                 {ROLES.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -481,26 +454,16 @@ export default function Usuarios() {
                   </option>
                 ))}
               </select>
-            </div>
+            </Campo>
 
             {errorCrear && <p className="text-red-600 text-sm">{errorCrear}</p>}
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setCreando(false)}
-                className="flex-1 border border-gray-300 rounded-lg py-2"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="flex-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg py-2 disabled:opacity-50"
-              >
-                {guardando ? 'Creando...' : 'Crear usuario'}
-              </button>
-            </div>
+            <BotonesFormulario
+              onCancelar={() => setCreando(false)}
+              guardando={guardando}
+              texto="Crear usuario"
+              textoGuardando="Creando..."
+            />
           </form>
         </Modal>
       )}
@@ -509,8 +472,7 @@ export default function Usuarios() {
         <Modal titulo="Restablecer contraseña" onCerrar={() => setReseteando(null)}>
           <form onSubmit={restablecer} className="space-y-4">
             <p className="text-sm text-gray-500">Nueva contraseña para {reseteando.nombre_usuario}.</p>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Nueva contraseña</label>
+            <Campo etiqueta="Nueva contraseña">
               <input
                 type="password"
                 value={nuevaClave}
@@ -519,26 +481,16 @@ export default function Usuarios() {
                 minLength={8}
                 className={campo}
               />
-            </div>
+            </Campo>
 
             {errorClave && <p className="text-red-600 text-sm">{errorClave}</p>}
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setReseteando(null)}
-                className="flex-1 border border-gray-300 rounded-lg py-2"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="flex-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg py-2 disabled:opacity-50"
-              >
-                {guardando ? 'Guardando...' : 'Restablecer'}
-              </button>
-            </div>
+            <BotonesFormulario
+              onCancelar={() => setReseteando(null)}
+              guardando={guardando}
+              texto="Restablecer"
+              textoGuardando="Guardando..."
+            />
           </form>
         </Modal>
       )}

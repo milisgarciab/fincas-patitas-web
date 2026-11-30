@@ -87,7 +87,7 @@ export default function Potreros() {
   }, [])
 
   useEffect(() => {
-    cargar().finally(() => setCargando(false))
+    void cargar().finally(() => setCargando(false))
   }, [cargar])
 
   const ocupados = (id: number) =>
@@ -436,7 +436,7 @@ export default function Potreros() {
                   className="hidden"
                   disabled={subiendo}
                   onChange={(e) => {
-                    subirFoto(e.target.files?.[0])
+                    void subirFoto(e.target.files?.[0])
                     e.target.value = ''
                   }}
                 />
