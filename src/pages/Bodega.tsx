@@ -16,6 +16,8 @@ import { aLista } from '../animalesLista'
 import { puede } from '../permisos'
 import Modal from '../components/Modal'
 import BannerGranja from '../components/BannerGranja'
+import FichaResumen from '../components/FichaResumen'
+import { BotonesFormulario, Campo } from '../components/Formulario'
 import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Insumo {
@@ -69,34 +71,6 @@ function emojiCategoria(nombre?: string | null) {
   return '📦'
 }
 
-function Ficha({
-  icono: Icono,
-  fondo,
-  titulo,
-  valor,
-  colorValor = 'text-marron',
-}: {
-  icono: React.ComponentType<{ className?: string }>
-  fondo: string
-  titulo: string
-  valor: string
-  colorValor?: string
-}) {
-  return (
-    <div className="relative rounded-2xl bg-white shadow-sm p-4 flex items-center gap-4">
-      <span className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${fondo}`}>
-        <Icono className="w-8 h-8" />
-      </span>
-      <div>
-        <p className="font-semibold text-marron">{titulo}</p>
-        <p className={`font-display font-extrabold text-4xl leading-9 ${colorValor}`}>{valor}</p>
-      </div>
-      <span className="pointer-events-none absolute top-4 right-5 w-4 h-1 rounded bg-bosque/60 rotate-[-55deg]" />
-      <span className="pointer-events-none absolute top-7 right-4 w-4 h-1 rounded bg-bosque/60 rotate-[20deg]" />
-    </div>
-  )
-}
-
 export default function Bodega() {
   const navigate = useNavigate()
   const puedeCrear = puede('insumos.crear')
@@ -146,7 +120,7 @@ export default function Bodega() {
   )
 
   useEffect(() => {
-    cargar().finally(() => setCargando(false))
+    void cargar().finally(() => setCargando(false))
   }, [cargar])
 
   const filtrados = insumos
@@ -272,13 +246,15 @@ export default function Bodega() {
 
       {/* Fichas */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <Ficha
+        <FichaResumen
+          adorno
           icono={Package}
           fondo="bg-menta text-bosque"
           titulo="Insumos"
           valor={cargando ? '…' : String(insumos.length)}
         />
-        <Ficha
+        <FichaResumen
+          adorno
           icono={TriangleAlert}
           fondo="bg-red-100 text-red-600 dark:bg-red-900/30"
           titulo="Con stock bajo"
@@ -456,18 +432,16 @@ export default function Bodega() {
       {editando && (
         <Modal titulo="Editar insumo" onCerrar={() => setEditando(null)}>
           <form onSubmit={guardarEdicion} className="space-y-4">
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Nombre</label>
+            <Campo etiqueta="Nombre">
               <input
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 required
                 className={campo}
               />
-            </div>
+            </Campo>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Categoría</label>
+            <Campo etiqueta="Categoría">
               <select
                 value={categoriaEdit}
                 onChange={(e) => setCategoriaEdit(e.target.value)}
@@ -480,10 +454,9 @@ export default function Bodega() {
                   </option>
                 ))}
               </select>
-            </div>
+            </Campo>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Unidad de medida</label>
+            <Campo etiqueta="Unidad de medida">
               <select value={unidad} onChange={(e) => setUnidad(e.target.value)} className={campo}>
                 {[...new Set([...UNIDADES, editando.unidad_medida])].map((u) => (
                   <option key={u} value={u}>
@@ -491,7 +464,7 @@ export default function Bodega() {
                   </option>
                 ))}
               </select>
-            </div>
+            </Campo>
 
             <p className="text-xs text-gray-500">
               El stock no se edita aquí: cambia con las entradas y salidas de stock.
@@ -499,22 +472,12 @@ export default function Bodega() {
 
             {errorEdicion && <p className="text-red-600 text-sm">{errorEdicion}</p>}
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setEditando(null)}
-                className="flex-1 border border-gray-300 rounded-lg py-2"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="flex-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg py-2 disabled:opacity-50"
-              >
-                {guardando ? 'Guardando...' : 'Guardar cambios'}
-              </button>
-            </div>
+            <BotonesFormulario
+              onCancelar={() => setEditando(null)}
+              guardando={guardando}
+              texto="Guardar cambios"
+              textoGuardando="Guardando..."
+            />
           </form>
         </Modal>
       )}
@@ -526,8 +489,7 @@ export default function Bodega() {
               Stock actual: {num(moviendo.stock_actual)} {moviendo.unidad_medida}
             </p>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Tipo</label>
+            <Campo etiqueta="Tipo">
               <select
                 value={tipoMov}
                 onChange={(e) => cambiarTipo(e.target.value as Tipo)}
@@ -536,10 +498,9 @@ export default function Bodega() {
                 {puedeEntrada && <option value="Entrada">Entrada (compra)</option>}
                 <option value="Salida">Salida (consumo o merma)</option>
               </select>
-            </div>
+            </Campo>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Motivo</label>
+            <Campo etiqueta="Motivo">
               <select
                 value={motivoMov}
                 onChange={(e) => setMotivoMov(e.target.value)}
@@ -551,12 +512,9 @@ export default function Bodega() {
                   </option>
                 ))}
               </select>
-            </div>
+            </Campo>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">
-                Cantidad ({moviendo.unidad_medida})
-              </label>
+            <Campo etiqueta={`Cantidad (${moviendo.unidad_medida})`}>
               <input
                 type="number"
                 min="0"
@@ -566,10 +524,9 @@ export default function Bodega() {
                 required
                 className={campo}
               />
-            </div>
+            </Campo>
 
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Fecha</label>
+            <Campo etiqueta="Fecha">
               <input
                 type="date"
                 value={fechaMov}
@@ -577,26 +534,16 @@ export default function Bodega() {
                 required
                 className={campo}
               />
-            </div>
+            </Campo>
 
             {errorMov && <p className="text-red-600 text-sm">{errorMov}</p>}
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setMoviendo(null)}
-                className="flex-1 border border-gray-300 rounded-lg py-2"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="flex-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg py-2 disabled:opacity-50"
-              >
-                {guardando ? 'Guardando...' : 'Registrar'}
-              </button>
-            </div>
+            <BotonesFormulario
+              onCancelar={() => setMoviendo(null)}
+              guardando={guardando}
+              texto="Registrar"
+              textoGuardando="Guardando..."
+            />
           </form>
         </Modal>
       )}
