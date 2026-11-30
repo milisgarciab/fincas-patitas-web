@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { PawPrint, Pencil, Plus, Search, ShoppingBasket, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../api'
 import { aLista } from '../animalesLista'
 import Modal from '../components/Modal'
 import BannerCatalogos from '../components/BannerCatalogos'
+import { BotonesFormulario, Campo } from '../components/Formulario'
 import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Especie {
@@ -16,6 +18,28 @@ type Pestana = 'especies' | 'razas' | 'categorias'
 
 const campo =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40'
+
+function BotonAccion({
+  titulo,
+  onClick,
+  clase,
+  children,
+}: {
+  titulo: string
+  onClick: () => void
+  clase: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={titulo}
+      className={`w-11 h-11 rounded-xl flex items-center justify-center ${clase}`}
+    >
+      {children}
+    </button>
+  )
+}
 
 function Seccion({
   ruta,
@@ -58,7 +82,7 @@ function Seccion({
 
   useEffect(() => {
     setCargando(true)
-    cargar().finally(() => setCargando(false))
+    void cargar().finally(() => setCargando(false))
   }, [cargar])
 
   const abrirForm = (it?: any) => {
@@ -183,20 +207,20 @@ function Seccion({
                     )}
                     <td className="px-6 py-3">
                       <div className="flex justify-end gap-2">
-                        <button
+                        <BotonAccion
+                          titulo="Editar"
                           onClick={() => abrirForm(it)}
-                          title="Editar"
-                          className="w-11 h-11 rounded-xl bg-menta hover:brightness-95 flex items-center justify-center text-bosque"
+                          clase="bg-menta hover:brightness-95 text-bosque"
                         >
                           <Pencil className="w-5 h-5" />
-                        </button>
-                        <button
-                          onClick={() => eliminar(it)}
-                          title="Eliminar"
-                          className="w-11 h-11 rounded-xl bg-pink-100 hover:bg-pink-200 dark:bg-pink-900/30 flex items-center justify-center text-red-600"
+                        </BotonAccion>
+                        <BotonAccion
+                          titulo="Eliminar"
+                          onClick={() => void eliminar(it)}
+                          clase="bg-pink-100 hover:bg-pink-200 dark:bg-pink-900/30 text-red-600"
                         >
                           <Trash2 className="w-5 h-5" />
-                        </button>
+                        </BotonAccion>
                       </div>
                     </td>
                   </tr>
@@ -213,8 +237,7 @@ function Seccion({
           onCerrar={() => setAbierto(false)}
         >
           <form onSubmit={guardar} className="space-y-4">
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">Nombre</label>
+            <Campo etiqueta="Nombre">
               <input
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
@@ -222,10 +245,9 @@ function Seccion({
                 maxLength={50}
                 className={campo}
               />
-            </div>
+            </Campo>
             {conEspecie && (
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">Especie</label>
+              <Campo etiqueta="Especie">
                 <select
                   value={especieId}
                   onChange={(e) => setEspecieId(e.target.value)}
@@ -239,25 +261,15 @@ function Seccion({
                     </option>
                   ))}
                 </select>
-              </div>
+              </Campo>
             )}
             {errorForm && <p className="text-red-600 text-sm">{errorForm}</p>}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setAbierto(false)}
-                className="flex-1 border border-gray-300 rounded-lg py-2"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="flex-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg py-2 disabled:opacity-50"
-              >
-                {guardando ? 'Guardando...' : 'Guardar'}
-              </button>
-            </div>
+            <BotonesFormulario
+              onCancelar={() => setAbierto(false)}
+              guardando={guardando}
+              texto="Guardar"
+              textoGuardando="Guardando..."
+            />
           </form>
         </Modal>
       )}
