@@ -4,7 +4,7 @@ import {
   Dna,
   ChevronDown,
   HeartPulse,
-   Home,
+  Home,
   MapPin,
   LogOut,
   Menu,
@@ -12,8 +12,8 @@ import {
   Package,
   PawPrint,
   Search,
-  Settings,
   User,
+  Users,
   Wallet,
   X,
 } from 'lucide-react'
@@ -39,8 +39,8 @@ const MENU: Opcion[] = [
   {
     texto: 'Animales',
     icono: PawPrint,
-    ruta: '/ganado',
-    rutas: ['/ganado', '/animales', '/alimentacion', '/pesos'],
+    ruta: '/animales',
+    rutas: ['/animales', '/alimentacion', '/pesos', '/nacimientos'],
   },
   { texto: 'Producción', icono: Milk, ruta: '/produccion', rutas: ['/produccion'] },
   {
@@ -60,10 +60,10 @@ const MENU: Opcion[] = [
     permiso: 'finanzas.ver',
   },
   {
-    texto: 'Administración',
-    icono: Settings,
-    ruta: '/administracion',
-    rutas: ['/administracion', '/usuarios', '/auditoria'],
+    texto: 'Usuarios',
+    icono: Users,
+    ruta: '/usuarios',
+    rutas: ['/usuarios'],
     permiso: 'usuarios.ver',
   },
 ]
@@ -144,7 +144,13 @@ export default function Layout() {
       {menuMovil && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
           <aside className="w-60 bg-white h-full shadow-xl">{lateral}</aside>
-          <div className="flex-1 bg-black/40" onClick={() => setMenuMovil(false)} />
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            tabIndex={-1}
+            className="flex-1 bg-black/40 cursor-default"
+            onClick={() => setMenuMovil(false)}
+          />
         </div>
       )}
 
@@ -152,6 +158,7 @@ export default function Layout() {
         {/* Barra superior */}
         <header className="sticky top-0 z-20 h-16 bg-crema/90 backdrop-blur border-b border-black/5 flex items-center gap-3 px-4 lg:px-6">
           <button
+            type="button"
             onClick={() => setMenuMovil((m) => !m)}
             className="lg:hidden p-2 rounded-lg text-marron hover:bg-black/5"
             aria-label="Abrir menú"
@@ -176,6 +183,7 @@ export default function Layout() {
 
             <div className="relative">
               <button
+                type="button"
                 onClick={() => setMenuUsuario((m) => !m)}
                 className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-black/5"
               >
@@ -193,7 +201,13 @@ export default function Layout() {
 
               {menuUsuario && (
                 <>
-                  <div className="fixed inset-0 z-30" onClick={() => setMenuUsuario(false)} />
+                  <button
+                    type="button"
+                    aria-label="Cerrar menú de usuario"
+                    tabIndex={-1}
+                    className="fixed inset-0 z-30 cursor-default"
+                    onClick={() => setMenuUsuario(false)}
+                  />
                   <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg py-1 z-40">
                     <Link
                       to="/perfil"
@@ -203,6 +217,7 @@ export default function Layout() {
                       Mi perfil
                     </Link>
                     <button
+                      type="button"
                       onClick={salir}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-crema"
                     >

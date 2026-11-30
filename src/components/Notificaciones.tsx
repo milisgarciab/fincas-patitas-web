@@ -123,19 +123,20 @@ export default function Notificaciones() {
   }, [])
 
   useEffect(() => {
-    cargar()
-    const t = setInterval(cargar, CADA_MS)
+    void cargar()
+    const t = setInterval(() => void cargar(), CADA_MS)
     return () => clearInterval(t)
   }, [cargar])
 
   const alternar = () => {
-    if (!abierto) cargar()
+    if (!abierto) void cargar()
     setAbierto((a) => !a)
   }
 
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={alternar}
         className="relative p-2 rounded-lg text-marron hover:bg-black/5"
         title="Notificaciones"
@@ -151,7 +152,13 @@ export default function Notificaciones() {
 
       {abierto && (
         <>
-          <div className="fixed inset-0 z-30" onClick={() => setAbierto(false)} />
+          <button
+            type="button"
+            aria-label="Cerrar notificaciones"
+            tabIndex={-1}
+            className="fixed inset-0 z-30 cursor-default"
+            onClick={() => setAbierto(false)}
+          />
           <div className="absolute right-0 top-full mt-2 w-80 max-w-[90vw] bg-white rounded-xl shadow-lg z-40 overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-100">
               <p className="font-display font-bold text-marron">Notificaciones</p>

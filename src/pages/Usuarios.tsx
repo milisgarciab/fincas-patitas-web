@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
-import { KeyRound, Plus, Search, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Ban, KeyRound, PawPrint, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
 import { api } from '../api'
+import { aLista } from '../animalesLista'
 import { NOMBRE_ROL, puede } from '../permisos'
 import Modal from '../components/Modal'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Usuario {
   id: number
@@ -28,6 +31,38 @@ const claseRol = (rolId: number) =>
 
 const campo =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40'
+
+const selector =
+  'rounded-full border border-black/5 bg-white shadow-sm px-4 py-3 font-semibold text-marron focus:outline-none focus:ring-2 focus:ring-bosque/40'
+
+function Ficha({
+  icono: Icono,
+  fondo,
+  titulo,
+  valor,
+  colorValor = 'text-marron',
+}: {
+  icono: React.ComponentType<{ className?: string }>
+  fondo: string
+  titulo: string
+  valor: string
+  colorValor?: string
+}) {
+  return (
+    <div className="rounded-2xl bg-white shadow-sm p-4 flex items-center gap-3">
+      <span className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${fondo}`}>
+        <Icono className="w-7 h-7" />
+      </span>
+      <div>
+        {/* translate="no" evita que el traductor cambie "Empleados" por otra palabra */}
+        <p translate="no" className="text-sm font-semibold text-marron/80">
+          {titulo}
+        </p>
+        <p className={`font-display font-extrabold text-4xl leading-9 ${colorValor}`}>{valor}</p>
+      </div>
+    </div>
+  )
+}
 
 export default function Usuarios() {
   const gestiona = puede('usuarios.gestionar')
@@ -56,24 +91,27 @@ export default function Usuarios() {
   const [nuevaClave, setNuevaClave] = useState('')
   const [errorClave, setErrorClave] = useState('')
 
-  const cargar = () =>
-    api
-      .get('/users')
-      .then((r) => {
-        setUsuarios(Array.isArray(r.data) ? r.data : (r.data?.data ?? []))
-        setError('')
-      })
-      .catch((err) =>
-        setError(
-          err.response?.status === 403
-            ? 'Solo el Administrador puede ver la lista de usuarios.'
-            : 'No se pudo cargar la lista de usuarios',
+  const cargar = useCallback(
+    () =>
+      api
+        .get('/users')
+        .then((r) => {
+          setUsuarios(aLista(r.data))
+          setError('')
+        })
+        .catch((err) =>
+          setError(
+            err.response?.status === 403
+              ? 'Solo el Administrador puede ver la lista de usuarios.'
+              : 'No se pudo cargar la lista de usuarios',
+          ),
         ),
-      )
+    [],
+  )
 
   useEffect(() => {
     cargar().finally(() => setCargando(false))
-  }, [])
+  }, [cargar])
 
   const mensajeDe = (err: any, porDefecto: string) =>
     err.response?.data?.error?.message ?? porDefecto
@@ -97,7 +135,8 @@ export default function Usuarios() {
 
   const cambiarEstado = async (u: Usuario) => {
     const nuevo = u.estado === 'Inactivo' ? 'Activo' : 'Inactivo'
-    if (!window.confirm(`¿${nuevo === 'Activo' ? 'Activar' : 'Desactivar'} a ${u.nombre_usuario}?`)) return
+    if (!window.confirm(`¿${nuevo === 'Activo' ? 'Activar' : 'Desactivar'} a ${u.nombre_usuario}?`))
+      return
     setError('')
     setAviso('')
     setTrabajando(u.id)
@@ -110,6 +149,11 @@ export default function Usuarios() {
     } finally {
       setTrabajando(null)
     }
+  }
+
+  const abrirCrear = () => {
+    setErrorCrear('')
+    setCreando(true)
   }
 
   const crear = async (e: React.FormEvent) => {
@@ -162,8 +206,8 @@ export default function Usuarios() {
       const q = texto.trim().toLowerCase()
       return (
         !q ||
-        u.nombre_usuario?.toLowerCase().includes(q) ||
-        u.correo_electronico?.toLowerCase().includes(q)
+        (u.nombre_usuario ?? '').toLowerCase().includes(q) ||
+        (u.correo_electronico ?? '').toLowerCase().includes(q)
       )
     })
     .sort((a, b) => a.rol_id - b.rol_id || a.nombre_usuario.localeCompare(b.nombre_usuario))
@@ -171,66 +215,74 @@ export default function Usuarios() {
   const contar = (rolId: number) => usuarios.filter((u) => u.rol_id === rolId).length
   const inactivos = usuarios.filter((u) => u.estado === 'Inactivo').length
 
-  const tarjeta = (titulo: string, valor: number) => (
-    <div className="bg-white rounded-xl shadow-sm p-4">
-      <p className="text-sm text-gray-500">{titulo}</p>
-      <p className="font-display font-bold text-3xl text-marron">{valor}</p>
-    </div>
-  )
-
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-full bg-menta flex items-center justify-center">
-            <Users className="w-5 h-5 text-bosque" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-bold text-marron">Usuarios</h1>
-            <p className="text-sm text-gray-500">Personas registradas y su rol</p>
-          </div>
-        </div>
-        {gestiona && (
-          <button
-            onClick={() => {
-              setErrorCrear('')
-              setCreando(true)
-            }}
-            className="flex items-center gap-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-4 py-2"
-          >
-            <Plus className="w-4 h-4" />
-            Nuevo usuario
-          </button>
-        )}
-      </div>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja
+        titulo="Usuarios"
+        subtitulo="Personas registradas y su rol"
+        accionTexto={gestiona ? 'Nuevo usuario' : undefined}
+        onAccion={gestiona ? abrirCrear : undefined}
+      />
 
       {error && <p className="text-red-600">{error}</p>}
       {aviso && <p className="text-bosque text-sm">{aviso}</p>}
 
-      {!cargando && !error && (
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {tarjeta('Total', usuarios.length)}
-          {tarjeta('Administradores', contar(1))}
-          {tarjeta('Encargados', contar(2))}
-          {tarjeta('Empleados', contar(3))}
-          {tarjeta('Inactivos', inactivos)}
-        </div>
+      {/* Fichas */}
+      {!error && (
+        <section className="grid gap-4 grid-cols-2 lg:grid-cols-5">
+          <Ficha
+            icono={Users}
+            fondo="bg-menta text-bosque"
+            titulo="Total"
+            valor={cargando ? '…' : String(usuarios.length)}
+          />
+          <Ficha
+            icono={ShieldCheck}
+            fondo="bg-menta text-bosque"
+            titulo="Administradores"
+            valor={cargando ? '…' : String(contar(1))}
+            colorValor="text-amber-600"
+          />
+          <Ficha
+            icono={UserCog}
+            fondo="bg-menta text-bosque"
+            titulo="Encargados"
+            valor={cargando ? '…' : String(contar(2))}
+            colorValor="text-amber-600"
+          />
+          <Ficha
+            icono={PawPrint}
+            fondo="bg-menta text-bosque"
+            titulo="Empleados"
+            valor={cargando ? '…' : String(contar(3))}
+            colorValor="text-amber-600"
+          />
+          <Ficha
+            icono={Ban}
+            fondo="bg-red-100 text-red-600 dark:bg-red-900/30"
+            titulo="Inactivos"
+            valor={cargando ? '…' : String(inactivos)}
+            colorValor="text-amber-600"
+          />
+        </section>
       )}
 
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-48">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Filtros */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-56">
+          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Buscar por nombre o correo..."
-            className="w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-bosque/40"
+            className="w-full rounded-full bg-white shadow-sm border border-black/5 pl-12 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-bosque/40"
           />
         </div>
         <select
+          translate="no"
           value={filtroRol}
           onChange={(e) => setFiltroRol(e.target.value)}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-bosque/40"
+          className={selector}
         >
           <option value="">Todos los roles</option>
           {ROLES.map((r) => (
@@ -241,113 +293,141 @@ export default function Usuarios() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-bosque text-white">
-            <tr>
-              <th className="px-4 py-2">Usuario</th>
-              <th className="px-4 py-2">Correo</th>
-              <th className="px-4 py-2">Teléfono</th>
-              <th className="px-4 py-2">Rol</th>
-              <th className="px-4 py-2">Estado</th>
-              {gestiona && <th className="px-4 py-2 text-right">Acciones</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {cargando ? (
+      {/* Tabla */}
+      <div className="rounded-3xl overflow-hidden shadow bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-bosque text-white">
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  Cargando...
-                </td>
+                <th className="px-5 py-4 font-semibold">Usuario</th>
+                <th className="px-5 py-4 font-semibold">Correo</th>
+                <th className="px-5 py-4 font-semibold">Teléfono</th>
+                <th className="px-5 py-4 font-semibold">Rol</th>
+                <th className="px-5 py-4 font-semibold">Estado</th>
+                {gestiona && <th className="px-5 py-4 font-semibold">Acciones</th>}
               </tr>
-            ) : visibles.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  No hay usuarios para mostrar
-                </td>
-              </tr>
-            ) : (
-              visibles.map((u) => {
-                const esYo = u.id === yo.id
-                const inactivo = u.estado === 'Inactivo'
-                return (
-                  <tr key={u.id} className="border-t border-gray-100">
-                    <td className="px-4 py-2">
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full bg-bosque text-white flex items-center justify-center text-sm font-semibold shrink-0">
-                          {(u.nombre_usuario ?? '?').charAt(0).toUpperCase()}
-                        </span>
-                        <span className="font-medium">
-                          {u.nombre_usuario}
-                          {esYo && <span className="text-xs text-gray-500"> (tú)</span>}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2 text-sm">{u.correo_electronico}</td>
-                    <td className="px-4 py-2 text-sm">{u.telefono ?? '—'}</td>
-                    <td className="px-4 py-2">
-                      {gestiona && !esYo ? (
-                        <select
-                          value={u.rol_id}
-                          disabled={trabajando === u.id}
-                          onChange={(e) => cambiarRol(u, Number(e.target.value))}
-                          className={`px-2 py-1 rounded-full text-sm font-semibold border-0 ${claseRol(u.rol_id)}`}
-                        >
-                          {ROLES.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-sm font-semibold ${claseRol(u.rol_id)}`}
-                        >
-                          {NOMBRE_ROL[u.rol_id] ?? `Rol ${u.rol_id}`}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-sm">
-                      <span
-                        className={`px-2 py-0.5 rounded-full ${
-                          inactivo ? 'bg-gray-200 text-gray-700' : 'bg-menta text-bosque-oscuro'
-                        }`}
-                      >
-                        {inactivo ? 'Inactivo' : 'Activo'}
-                      </span>
-                    </td>
-                    {gestiona && (
-                      <td className="px-4 py-2">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => {
-                              setNuevaClave('')
-                              setErrorClave('')
-                              setReseteando(u)
-                            }}
-                            title="Restablecer contraseña"
-                            className="p-1.5 rounded-lg hover:bg-black/5 text-bosque"
-                          >
-                            <KeyRound className="w-4 h-4" />
-                          </button>
-                          {!esYo && (
-                            <button
-                              onClick={() => cambiarEstado(u)}
-                              disabled={trabajando === u.id}
-                              className="px-2 py-1 text-sm rounded border border-gray-300 hover:bg-black/5 disabled:opacity-50"
-                            >
-                              {inactivo ? 'Activar' : 'Desactivar'}
-                            </button>
-                          )}
+            </thead>
+            <tbody>
+              {cargando ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
+                    Cargando...
+                  </td>
+                </tr>
+              ) : visibles.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
+                    No hay usuarios para mostrar
+                  </td>
+                </tr>
+              ) : (
+                visibles.map((u, i) => {
+                  const esYo = u.id === yo.id
+                  const inactivo = u.estado === 'Inactivo'
+                  return (
+                    <tr
+                      key={u.id}
+                      className={`border-t border-black/5 hover:bg-menta/40 ${
+                        i % 2 === 1 ? 'bg-crema/60' : ''
+                      } ${inactivo ? 'opacity-70' : ''}`}
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <span className="w-10 h-10 rounded-full bg-bosque text-white flex items-center justify-center font-semibold shrink-0">
+                            {(u.nombre_usuario ?? '?').charAt(0).toUpperCase()}
+                          </span>
+                          <span className="font-semibold text-marron">
+                            {u.nombre_usuario}
+                            {esYo && <span className="text-xs text-gray-500 font-normal"> (tú)</span>}
+                          </span>
                         </div>
                       </td>
-                    )}
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
+                      <td className="px-5 py-3 text-sm">{u.correo_electronico}</td>
+                      <td className="px-5 py-3 text-sm">{u.telefono || '—'}</td>
+                      <td className="px-5 py-3" translate="no">
+                        {gestiona && !esYo ? (
+                          <select
+                            value={u.rol_id}
+                            disabled={trabajando === u.id}
+                            onChange={(e) => cambiarRol(u, Number(e.target.value))}
+                            className={`rounded-full px-3 py-1.5 text-sm font-bold border-0 ${claseRol(u.rol_id)}`}
+                          >
+                            {ROLES.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1.5 text-sm font-bold ${claseRol(u.rol_id)}`}
+                          >
+                            {NOMBRE_ROL[u.rol_id] ?? `Rol ${u.rol_id}`}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          translate="no"
+                          className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${
+                            inactivo
+                              ? 'bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-gray-200'
+                              : 'bg-menta text-bosque-oscuro'
+                          }`}
+                        >
+                          {inactivo ? 'Inactivo' : 'Activo'}
+                        </span>
+                      </td>
+                      {gestiona && (
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNuevaClave('')
+                                setErrorClave('')
+                                setReseteando(u)
+                              }}
+                              title="Restablecer contraseña"
+                              className="w-10 h-10 rounded-full bg-menta text-bosque hover:brightness-95 flex items-center justify-center"
+                            >
+                              <KeyRound className="w-5 h-5" />
+                            </button>
+
+                            {!esYo && (
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={!inactivo}
+                                title={inactivo ? 'Activar usuario' : 'Desactivar usuario'}
+                                disabled={trabajando === u.id}
+                                onClick={() => cambiarEstado(u)}
+                                className={`relative w-12 h-7 rounded-full transition disabled:opacity-50 ${
+                                  inactivo ? 'bg-gray-300 dark:bg-white/20' : 'bg-bosque'
+                                }`}
+                              >
+                                <span
+                                  className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${
+                                    inactivo ? 'left-0.5' : 'left-[22px]'
+                                  }`}
+                                />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Pie sin letrero, como en el diseño */}
+      <div className="[&_.z-10]:hidden">
+        <PieGranja />
       </div>
 
       {creando && (
@@ -426,14 +506,9 @@ export default function Usuarios() {
       )}
 
       {reseteando && (
-        <Modal
-          titulo="Restablecer contraseña"
-          onCerrar={() => setReseteando(null)}
-        >
+        <Modal titulo="Restablecer contraseña" onCerrar={() => setReseteando(null)}>
           <form onSubmit={restablecer} className="space-y-4">
-            <p className="text-sm text-gray-500">
-              Nueva contraseña para {reseteando.nombre_usuario}.
-            </p>
+            <p className="text-sm text-gray-500">Nueva contraseña para {reseteando.nombre_usuario}.</p>
             <div>
               <label className="block text-sm text-gray-600 mb-1">Nueva contraseña</label>
               <input

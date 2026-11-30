@@ -1,130 +1,156 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { obtenerLista } from '../produccionApi'
-import { fechaLocal, hoyLocal } from '../fechas'
+import { api } from '../api'
+import { hoyLocal } from '../fechas'
+import { aLista } from '../animalesLista'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
-interface Leche {
-  litros: string
-  registrado_en: string
-  eliminado_en: string | null
+// Día local YYYY-MM-DD de un registro
+const dia = (iso: string | null | undefined) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-interface Huevos {
-  cantidad: number
-  cantidad_rotos: number
-  registrado_en: string
-  eliminado_en: string | null
+const num = (v: unknown) => Number(v) || 0
+const fmt = (n: number, dec = 0) => n.toLocaleString('es-CO', { maximumFractionDigits: dec })
+
+function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <div className="rounded-2xl bg-menta px-4 py-3">
+      <p className="text-sm font-bold text-bosque">{titulo}</p>
+      <p className="font-display font-extrabold text-3xl text-marron">{valor}</p>
+    </div>
+  )
 }
 
-const RUTAS_LECHE = ['/produccion-leche']
-const RUTAS_HUEVOS = ['/produccion-huevos', '/produccion/huevos']
-
-interface Dato {
-  etiqueta: string
-  valor: string
-}
-
-function Tarjeta(props: {
+function Tarjeta({
+  ruta,
+  emoji,
+  titulo,
+  texto,
+  datos,
+}: {
+  ruta: string
   emoji: string
   titulo: string
   texto: string
-  datos: Dato[]
-  ruta: string
-  fondo: string
+  datos: { titulo: string; valor: string }[]
 }) {
   return (
-    <Link
-      to={props.ruta}
-      className="group bg-white rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition p-6 flex flex-col"
-    >
+    <div className="relative rounded-3xl bg-white shadow-sm hover:shadow-md transition p-6 space-y-5">
+      {/* Destellos */}
+      <span className="pointer-events-none absolute top-5 left-24 w-4 h-1 rounded bg-amber-400 rotate-[-50deg]" />
+      <span className="pointer-events-none absolute top-8 left-28 w-4 h-1 rounded bg-amber-400 rotate-[-15deg]" />
+      <span className="pointer-events-none absolute top-6 right-6 w-4 h-1 rounded bg-bosque/60 rotate-[-55deg]" />
+      <span className="pointer-events-none absolute top-10 right-4 w-4 h-1 rounded bg-bosque/60 rotate-[20deg]" />
+
       <div className="flex items-center gap-4">
-        <span
-          className={`w-16 h-16 rounded-2xl flex items-center justify-center text-4xl ${props.fondo}`}
-        >
-          {props.emoji}
+        <span className="w-20 h-20 rounded-full bg-menta flex items-center justify-center text-5xl shrink-0">
+          {emoji}
         </span>
         <div>
-          <h2 className="font-display font-bold text-2xl text-marron">{props.titulo}</h2>
-          <p className="text-sm text-gray-500">{props.texto}</p>
+          <h2 className="font-display font-extrabold text-3xl text-marron">{titulo}</h2>
+          <p className="text-gray-500">{texto}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mt-5">
-        {props.datos.map((d) => (
-          <div key={d.etiqueta} className="rounded-xl bg-crema px-3 py-2">
-            <p className="text-xs text-gray-500">{d.etiqueta}</p>
-            <p className="font-display font-bold text-xl text-marron">{d.valor}</p>
-          </div>
+      <div className="grid grid-cols-3 gap-3">
+        {datos.map((d) => (
+          <Dato key={d.titulo} titulo={d.titulo} valor={d.valor} />
         ))}
       </div>
 
-      <span className="mt-5 inline-flex items-center gap-2 font-semibold text-bosque group-hover:gap-3 transition-all">
-        Entrar
-        <ArrowRight className="w-4 h-4" />
-      </span>
-    </Link>
+      <Link
+        to={ruta}
+        className="inline-flex items-center gap-2 font-bold text-bosque hover:underline"
+      >
+        Entrar <ArrowRight className="w-5 h-5" />
+      </Link>
+    </div>
   )
 }
 
 export default function Produccion() {
-  const [leche, setLeche] = useState<Leche[] | null>(null)
-  const [huevos, setHuevos] = useState<Huevos[] | null>(null)
+  const [leche, setLeche] = useState<any[] | null>(null)
+  const [huevos, setHuevos] = useState<any[] | null>(null)
 
   useEffect(() => {
-    obtenerLista<Leche>(RUTAS_LECHE)
-      .then((l) => setLeche(l.filter((x) => !x.eliminado_en)))
-      .catch(() => setLeche([]))
-    obtenerLista<Huevos>(RUTAS_HUEVOS)
-      .then((l) => setHuevos(l.filter((x) => !x.eliminado_en)))
-      .catch(() => setHuevos([]))
+    api
+      .get('/produccion-leche')
+      .then((r) => setLeche(aLista(r.data).filter((x: any) => !x.eliminado_en)))
+      .catch(() => setLeche(null))
+    api
+      .get('/produccion-huevos')
+      .then((r) => setHuevos(aLista(r.data).filter((x: any) => !x.eliminado_en)))
+      .catch(() => setHuevos(null))
   }, [])
 
   const hoy = hoyLocal()
-  const raya = '—'
 
-  const litrosTotal = leche?.reduce((s, r) => s + Number(r.litros), 0)
-  const litrosHoy = leche
-    ?.filter((r) => fechaLocal(r.registrado_en) === hoy)
-    .reduce((s, r) => s + Number(r.litros), 0)
+  const datosLeche = leche
+    ? [
+        { titulo: 'Total', valor: `${fmt(leche.reduce((s, r) => s + num(r.litros), 0), 1)} L` },
+        {
+          titulo: 'Hoy',
+          valor: `${fmt(
+            leche.filter((r) => dia(r.registrado_en) === hoy).reduce((s, r) => s + num(r.litros), 0),
+            1,
+          )} L`,
+        },
+        { titulo: 'Registros', valor: fmt(leche.length) },
+      ]
+    : [
+        { titulo: 'Total', valor: '—' },
+        { titulo: 'Hoy', valor: '—' },
+        { titulo: 'Registros', valor: '—' },
+      ]
 
-  const huevosTotal = huevos?.reduce((s, r) => s + r.cantidad, 0)
-  const rotos = huevos?.reduce((s, r) => s + r.cantidad_rotos, 0)
-  const huevosHoy = huevos
-    ?.filter((r) => fechaLocal(r.registrado_en) === hoy)
-    .reduce((s, r) => s + r.cantidad, 0)
+  const datosHuevos = huevos
+    ? [
+        { titulo: 'Total', valor: fmt(huevos.reduce((s, r) => s + num(r.cantidad), 0)) },
+        {
+          titulo: 'Hoy',
+          valor: fmt(
+            huevos.filter((r) => dia(r.registrado_en) === hoy).reduce((s, r) => s + num(r.cantidad), 0),
+          ),
+        },
+        { titulo: 'Rotos', valor: fmt(huevos.reduce((s, r) => s + num(r.cantidad_rotos), 0)) },
+      ]
+    : [
+        { titulo: 'Total', valor: '—' },
+        { titulo: 'Hoy', valor: '—' },
+        { titulo: 'Rotos', valor: '—' },
+      ]
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6">
-      <h1 className="text-3xl font-bold text-marron">Producción</h1>
-      <p className="text-gray-500 mt-1 mb-6">Elige qué producción quieres revisar o registrar.</p>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja
+        titulo="Producción"
+        subtitulo="Elige qué producción quieres revisar o registrar."
+      />
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <section className="grid gap-5 md:grid-cols-2">
         <Tarjeta
+          ruta="/produccion/leche"
           emoji="🥛"
           titulo="Leche"
           texto="Ordeños por animal o por lote"
-          ruta="/produccion/leche"
-          fondo="bg-menta"
-          datos={[
-            { etiqueta: 'Total', valor: litrosTotal === undefined ? raya : `${litrosTotal} L` },
-            { etiqueta: 'Hoy', valor: litrosHoy === undefined ? raya : `${litrosHoy} L` },
-            { etiqueta: 'Registros', valor: leche ? String(leche.length) : raya },
-          ]}
+          datos={datosLeche}
         />
         <Tarjeta
+          ruta="/produccion/huevos"
           emoji="🥚"
           titulo="Huevos"
           texto="Recolección y huevos rotos"
-          ruta="/produccion/huevos"
-          fondo="bg-amber-100 dark:bg-amber-900/30"
-          datos={[
-            { etiqueta: 'Total', valor: huevosTotal === undefined ? raya : String(huevosTotal) },
-            { etiqueta: 'Hoy', valor: huevosHoy === undefined ? raya : String(huevosHoy) },
-            { etiqueta: 'Rotos', valor: rotos === undefined ? raya : String(rotos) },
-          ]}
+          datos={datosHuevos}
         />
-      </div>
+      </section>
+
+      <PieGranja texto="Producimos con cariño, día a día" />
     </div>
   )
 }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Eye, PawPrint, Pencil, Trash2, User } from 'lucide-react'
 import { api } from '../api'
 import { aLista, cargarAnimales } from '../animalesLista'
 import type { AnimalResumen } from '../animalesLista'
 import { puede } from '../permisos'
 import Modal from '../components/Modal'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Especie {
   id: number
@@ -19,6 +21,14 @@ interface Usuario {
 
 const campo =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40'
+
+function tipoEspecie(nombre?: string | null) {
+  const n = (nombre ?? '').toLowerCase()
+  if (/bovin|vaca|toro|ganad/.test(n)) return { emoji: '🐄', fondo: 'bg-menta' }
+  if (/cerd|porc/.test(n)) return { emoji: '🐖', fondo: 'bg-pink-100 dark:bg-pink-900/30' }
+  if (/gallin|ave/.test(n)) return { emoji: '🐔', fondo: 'bg-amber-100 dark:bg-amber-900/30' }
+  return { emoji: '🐾', fondo: 'bg-gray-200 dark:bg-white/10' }
+}
 
 export default function Lotes() {
   const gestiona = puede('ubicacion.editar')
@@ -78,7 +88,9 @@ export default function Lotes() {
   const nombreEncargado = (l: any) => {
     if (l.encargado?.nombre_usuario) return l.encargado.nombre_usuario as string
     if (!l.encargado_id) return 'Sin encargado'
-    return usuarios?.find((u) => u.id === l.encargado_id)?.nombre_usuario ?? `Usuario #${l.encargado_id}`
+    return (
+      usuarios?.find((u) => u.id === l.encargado_id)?.nombre_usuario ?? `Usuario #${l.encargado_id}`
+    )
   }
 
   const animalesDe = (id: number) => animales.filter((a) => a.lote_id === id)
@@ -138,97 +150,114 @@ export default function Lotes() {
     }
   }
 
+  const botonRedondo = 'w-10 h-10 rounded-full flex items-center justify-center transition'
+
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-marron">Lotes</h1>
-          <p className="text-sm text-gray-500">Grupos de animales de una misma especie</p>
-        </div>
-        {gestiona && (
-          <button
-            onClick={() => abrirForm()}
-            className="flex items-center gap-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-4 py-2"
-          >
-            <Plus className="w-4 h-4" />
-            Nuevo lote
-          </button>
-        )}
-      </div>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja
+        titulo="Lotes"
+        subtitulo="Grupos de animales de una misma especie"
+        accionTexto={gestiona ? 'Nuevo lote' : undefined}
+        onAccion={gestiona ? () => abrirForm() : undefined}
+      />
 
       {error && <p className="text-red-600">{error}</p>}
       {aviso && <p className="text-bosque text-sm">{aviso}</p>}
+      {cargando && <p className="text-gray-500">Cargando...</p>}
 
-      <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-bosque text-white">
-            <tr>
-              <th className="px-4 py-2">Lote</th>
-              <th className="px-4 py-2">Especie</th>
-              <th className="px-4 py-2">Animales</th>
-              <th className="px-4 py-2">Capacidad</th>
-              <th className="px-4 py-2">Encargado</th>
-              <th className="px-4 py-2 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cargando ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  Cargando...
-                </td>
-              </tr>
-            ) : lotes.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  No hay lotes registrados
-                </td>
-              </tr>
-            ) : (
-              lotes.map((l) => (
-                <tr key={l.id} className="border-t border-gray-100">
-                  <td className="px-4 py-2">
-                    <p className="font-medium">{l.nombre}</p>
-                    {l.descripcion && <p className="text-xs text-gray-500">{l.descripcion}</p>}
-                  </td>
-                  <td className="px-4 py-2 text-sm">{nombreEspecie(l)}</td>
-                  <td className="px-4 py-2 text-sm">
-                    <button
-                      onClick={() => setVerLote(l)}
-                      className="text-bosque font-semibold hover:underline"
-                    >
-                      {animalesDe(l.id).length}
-                    </button>
-                  </td>
-                  <td className="px-4 py-2 text-sm">{l.capacidad_estimada ?? '—'}</td>
-                  <td className="px-4 py-2 text-sm">{nombreEncargado(l)}</td>
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end gap-1">
-                      {gestiona && (
-                        <button
-                          onClick={() => abrirForm(l)}
-                          title="Editar"
-                          className="p-1.5 rounded-lg hover:bg-black/5 text-bosque"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      )}
-                      {puedeEliminar && (
-                        <button
-                          onClick={() => eliminar(l)}
-                          title="Eliminar"
-                          className="p-1.5 rounded-lg hover:bg-black/5 text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      {!cargando && lotes.length === 0 && !error && (
+        <p className="text-gray-500 text-center py-6">Todavía no hay lotes registrados.</p>
+      )}
+
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {lotes.map((l) => {
+          const n = animalesDe(l.id).length
+          const tipo = tipoEspecie(nombreEspecie(l))
+          const cap = l.capacidad_estimada as number | null
+          const pct = cap ? Math.min(100, Math.round((n / cap) * 100)) : 0
+          const lleno = cap != null && n >= cap
+          return (
+            <article
+              key={l.id}
+              className="rounded-3xl bg-white shadow-sm hover:shadow-md transition p-5 flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-4">
+                <span
+                  className={`w-20 h-20 rounded-full flex items-center justify-center text-5xl shrink-0 ${tipo.fondo}`}
+                >
+                  {tipo.emoji}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display font-extrabold text-2xl text-marron leading-7">
+                    {l.nombre}
+                  </h2>
+                  <span className="inline-block mt-1 rounded-full bg-menta text-bosque-oscuro px-3 py-0.5 text-sm font-bold">
+                    {nombreEspecie(l)}
+                  </span>
+                </div>
+              </div>
+
+              {l.descripcion && <p className="text-sm text-gray-500">{l.descripcion}</p>}
+
+              <div className="space-y-1">
+                <p className="flex items-center gap-3 text-marron">
+                  <PawPrint className="w-5 h-5 shrink-0" />
+                  Animales:{' '}
+                  <span className={lleno ? 'font-bold text-red-600' : 'font-semibold'}>
+                    {n}
+                    {cap != null ? ` / ${cap}` : ''}
+                  </span>
+                </p>
+                {cap != null && (
+                  <div className="h-2.5 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${lleno ? 'bg-red-500' : 'bg-bosque'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <p className="flex items-center gap-3 text-marron">
+                <User className="w-5 h-5 shrink-0" />
+                <span>Encargado: {nombreEncargado(l)}</span>
+              </p>
+
+              <div className="flex gap-2 justify-end mt-auto">
+                <button
+                  onClick={() => setVerLote(l)}
+                  title="Ver animales"
+                  className={`${botonRedondo} bg-menta text-bosque hover:brightness-95`}
+                >
+                  <Eye className="w-5 h-5" />
+                </button>
+                {gestiona && (
+                  <button
+                    onClick={() => abrirForm(l)}
+                    title="Editar"
+                    className={`${botonRedondo} bg-menta text-bosque hover:brightness-95`}
+                  >
+                    <Pencil className="w-5 h-5" />
+                  </button>
+                )}
+                {puedeEliminar && (
+                  <button
+                    onClick={() => eliminar(l)}
+                    title="Eliminar"
+                    className={`${botonRedondo} bg-pink-100 dark:bg-pink-900/30 text-red-600 hover:bg-pink-200`}
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+            </article>
+          )
+        })}
+      </section>
+
+      {/* Pie sin letrero, como en el diseño */}
+      <div className="[&_.z-10]:hidden">
+        <PieGranja />
       </div>
 
       {formAbierto && (

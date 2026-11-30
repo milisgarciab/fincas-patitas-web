@@ -34,8 +34,11 @@ export default function CrearAnimal() {
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
-    api.get('/especies').then((r) => setEspecies(r.data))
-    api
+    void api
+      .get('/especies')
+      .then((r) => setEspecies(r.data))
+      .catch(() => setError('No se pudieron cargar las especies'))
+    void api
       .get(RUTA_RAZAS)
       .then((r) => setRazas(Array.isArray(r.data) ? r.data : r.data.data))
       .catch(() => setError('No se pudieron cargar las razas'))
@@ -80,8 +83,11 @@ export default function CrearAnimal() {
           <h1 className="text-2xl font-bold text-bosque-oscuro">Nuevo animal</h1>
 
           <div>
-            <label className="block text-sm text-gray-600 mb-1">Nombre</label>
+            <label htmlFor="animal-nombre" className="block text-sm text-gray-600 mb-1">
+              Nombre
+            </label>
             <input
+              id="animal-nombre"
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               required
@@ -90,16 +96,26 @@ export default function CrearAnimal() {
           </div>
 
           <div>
-            <label className="block text-sm text-gray-600 mb-1">Género</label>
-            <select value={genero} onChange={(e) => setGenero(e.target.value)} className={campo}>
+            <label htmlFor="animal-genero" className="block text-sm text-gray-600 mb-1">
+              Género
+            </label>
+            <select
+              id="animal-genero"
+              value={genero}
+              onChange={(e) => setGenero(e.target.value)}
+              className={campo}
+            >
               <option value="Macho">Macho</option>
               <option value="Hembra">Hembra</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-sm text-gray-600 mb-1">Fecha de nacimiento</label>
+            <label htmlFor="animal-nacimiento" className="block text-sm text-gray-600 mb-1">
+              Fecha de nacimiento
+            </label>
             <input
+              id="animal-nacimiento"
               type="date"
               value={fechaNacimiento}
               onChange={(e) => setFechaNacimiento(e.target.value)}
@@ -108,8 +124,11 @@ export default function CrearAnimal() {
           </div>
 
           <div>
-            <label className="block text-sm text-gray-600 mb-1">Especie</label>
+            <label htmlFor="animal-especie" className="block text-sm text-gray-600 mb-1">
+              Especie
+            </label>
             <select
+              id="animal-especie"
               value={especieId}
               onChange={(e) => {
                 setEspecieId(e.target.value)
@@ -128,8 +147,11 @@ export default function CrearAnimal() {
           </div>
 
           <div>
-            <label className="block text-sm text-gray-600 mb-1">Raza</label>
+            <label htmlFor="animal-raza" className="block text-sm text-gray-600 mb-1">
+              Raza
+            </label>
             <select
+              id="animal-raza"
               value={razaId}
               onChange={(e) => setRazaId(e.target.value)}
               required

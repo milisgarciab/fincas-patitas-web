@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { History, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Activity, BellRing, History, HeartPulse, Pencil, Search, Trash2 } from 'lucide-react'
 import { api } from '../api'
+import { hoyLocal } from '../fechas'
 import { aLista } from '../animalesLista'
 import { puede } from '../permisos'
 import Modal from '../components/Modal'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
 const TIPOS = ['Vacunación', 'Desparasitación', 'Tratamiento Médico', 'Cirugía', 'Chequeo General']
 const ESTADOS = ['Abierto', 'En tratamiento', 'Resuelto']
 
 const campo =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40'
+
+const selector =
+  'rounded-full border border-black/5 bg-white shadow-sm px-4 py-3 font-semibold text-marron focus:outline-none focus:ring-2 focus:ring-bosque/40'
 
 const fechaDia = (f: string | null | undefined) =>
   f ? new Date(f).toLocaleDateString('es-CO', { timeZone: 'UTC' }) : '—'
@@ -37,7 +43,54 @@ const CAMPOS_TEXTO = [
   'fecha_proximo_refuerzo',
 ]
 
+function emojiTipo(tipo?: string | null) {
+  const t = (tipo ?? '').toLowerCase()
+  if (/vacun/.test(t)) return '💉'
+  if (/desparas/.test(t)) return '🐛'
+  if (/trat/.test(t)) return '💊'
+  if (/ciru/.test(t)) return '✂️'
+  if (/chequeo/.test(t)) return '🩺'
+  return '❤️‍🩹'
+}
+
+function claseEstado(estado?: string | null) {
+  if (estado === 'Abierto')
+    return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-200'
+  if (estado === 'En tratamiento')
+    return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200'
+  return 'bg-menta text-bosque-oscuro'
+}
+
+function Ficha({
+  icono: Icono,
+  fondo,
+  titulo,
+  valor,
+  colorValor = 'text-marron',
+}: {
+  icono: React.ComponentType<{ className?: string }>
+  fondo: string
+  titulo: string
+  valor: string
+  colorValor?: string
+}) {
+  return (
+    <div className="relative rounded-2xl bg-white shadow-sm p-4 flex items-center gap-4">
+      <span className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${fondo}`}>
+        <Icono className="w-8 h-8" />
+      </span>
+      <div>
+        <p className="font-semibold text-marron">{titulo}</p>
+        <p className={`font-display font-extrabold text-4xl leading-9 ${colorValor}`}>{valor}</p>
+      </div>
+      <span className="pointer-events-none absolute top-4 right-5 w-4 h-1 rounded bg-bosque/60 rotate-[-55deg]" />
+      <span className="pointer-events-none absolute top-7 right-4 w-4 h-1 rounded bg-bosque/60 rotate-[20deg]" />
+    </div>
+  )
+}
+
 export default function EventosSanitarios() {
+  const navigate = useNavigate()
   const puedeEditar = puede('registros.editar')
   const puedeEliminar = puede('registros.eliminar')
 
@@ -86,17 +139,23 @@ export default function EventosSanitarios() {
       const q = texto.trim().toLowerCase()
       if (!q) return true
       return (
-        e.animales?.nombre?.toLowerCase().includes(q) ||
-        e.animales?.codigo?.toLowerCase().includes(q) ||
-        e.medicamento?.toLowerCase().includes(q)
+        (e.animales?.nombre ?? '').toLowerCase().includes(q) ||
+        (e.animales?.codigo ?? '').toLowerCase().includes(q) ||
+        (e.medicamento ?? '').toLowerCase().includes(q)
       )
     })
     .sort((a, b) => String(b.fecha_evento).localeCompare(String(a.fecha_evento)) || b.id - a.id)
 
-  const abiertos = eventos.filter((e) => !e.eliminado_en && e.estado === 'Abierto').length
-  const refuerzos = eventos.filter(
-    (e) => !e.eliminado_en && e.estado !== 'Resuelto' && e.fecha_proximo_refuerzo,
-  ).length
+  const vivos = eventos.filter((e) => !e.eliminado_en)
+  const abiertos = vivos.filter((e) => e.estado === 'Abierto').length
+  const enTratamiento = vivos.filter((e) => e.estado === 'En tratamiento').length
+  const refuerzos = vivos.filter((e) => e.estado !== 'Resuelto' && e.fecha_proximo_refuerzo).length
+
+  const hoy = hoyLocal()
+  const refuerzoVencido = (e: any) =>
+    !!e.fecha_proximo_refuerzo &&
+    e.estado !== 'Resuelto' &&
+    String(e.fecha_proximo_refuerzo).slice(0, 10) < hoy
 
   // ---------- Cambiar estado ----------
   const cambiarEstado = async (e: any, nuevo: string) => {
@@ -176,47 +235,56 @@ export default function EventosSanitarios() {
   }
 
   const set = (k: string) => (ev: React.ChangeEvent<any>) => setF({ ...f, [k]: ev.target.value })
+  const botonRedondo = 'w-10 h-10 rounded-full flex items-center justify-center transition'
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-marron">Salud animal</h1>
-          <p className="text-sm text-gray-500">Vacunas, tratamientos y seguimiento de casos</p>
-        </div>
-        <Link
-          to="/salud/nuevo"
-          className="flex items-center gap-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-4 py-2"
-        >
-          <Plus className="w-4 h-4" />
-          Nuevo evento
-        </Link>
-      </div>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja
+        titulo="Salud animal"
+        subtitulo="Vacunas, tratamientos y seguimiento de casos"
+        accionTexto="Nuevo evento"
+        onAccion={() => navigate('/salud/nuevo')}
+      />
 
       {error && <p className="text-red-600">{error}</p>}
       {aviso && <p className="text-bosque text-sm">{aviso}</p>}
 
-      {!cargando && !error && (
-        <div className="flex gap-4">
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <p className="text-sm text-gray-500">Casos abiertos</p>
-            <p className="text-2xl font-bold text-red-600">{abiertos}</p>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <p className="text-sm text-gray-500">Refuerzos pendientes</p>
-            <p className="text-2xl font-bold text-marron">{refuerzos}</p>
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-3">
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar por animal o medicamento..."
-          className="flex-1 min-w-48 border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40"
+      {/* Fichas */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <Ficha
+          icono={HeartPulse}
+          fondo="bg-red-100 text-red-600 dark:bg-red-900/30"
+          titulo="Casos abiertos"
+          valor={cargando ? '…' : String(abiertos)}
+          colorValor="text-red-600"
         />
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <Ficha
+          icono={Activity}
+          fondo="bg-amber-100 text-amber-600 dark:bg-amber-900/30"
+          titulo="En tratamiento"
+          valor={cargando ? '…' : String(enTratamiento)}
+          colorValor="text-amber-600"
+        />
+        <Ficha
+          icono={BellRing}
+          fondo="bg-menta text-bosque"
+          titulo="Refuerzos pendientes"
+          valor={cargando ? '…' : String(refuerzos)}
+        />
+      </section>
+
+      {/* Filtros */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-56">
+          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Buscar por animal o medicamento..."
+            className="w-full rounded-full bg-white shadow-sm border border-black/5 pl-12 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-bosque/40"
+          />
+        </div>
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={selector}>
           <option value="">Todos los tipos</option>
           {TIPOS.map((t) => (
             <option key={t} value={t}>
@@ -224,7 +292,7 @@ export default function EventosSanitarios() {
             </option>
           ))}
         </select>
-        <select value={estado} onChange={(e) => setEstado(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 bg-white">
+        <select value={estado} onChange={(e) => setEstado(e.target.value)} className={selector}>
           <option value="">Todos los estados</option>
           {ESTADOS.map((s) => (
             <option key={s} value={s}>
@@ -232,123 +300,155 @@ export default function EventosSanitarios() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-gray-700">
-          <input
-            type="checkbox"
-            checked={verEliminados}
-            onChange={(e) => setVerEliminados(e.target.checked)}
-          />
+        <button
+          onClick={() => setVerEliminados((v) => !v)}
+          className={`rounded-full px-5 py-3 font-semibold shadow-sm transition ${
+            verEliminados ? 'bg-gray-600 text-white' : 'bg-white text-marron hover:bg-menta'
+          }`}
+        >
           Mostrar eliminados
-        </label>
+        </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-bosque text-white">
-            <tr>
-              <th className="px-4 py-2">Fecha</th>
-              <th className="px-4 py-2">Animal</th>
-              <th className="px-4 py-2">Tipo</th>
-              <th className="px-4 py-2">Estado</th>
-              <th className="px-4 py-2">Próx. refuerzo</th>
-              <th className="px-4 py-2 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cargando ? (
+      {/* Tabla */}
+      <div className="rounded-3xl overflow-hidden shadow bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-bosque text-white">
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  Cargando...
-                </td>
+                <th className="px-5 py-4 font-semibold">Fecha</th>
+                <th className="px-5 py-4 font-semibold">Animal</th>
+                <th className="px-5 py-4 font-semibold">Tipo</th>
+                <th className="px-5 py-4 font-semibold">Estado</th>
+                <th className="px-5 py-4 font-semibold">Próx. refuerzo</th>
+                <th className="px-5 py-4 font-semibold text-right">Acciones</th>
               </tr>
-            ) : visibles.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  No hay eventos de salud para mostrar
-                </td>
-              </tr>
-            ) : (
-              visibles.map((e) => {
-                const eliminado = !!e.eliminado_en
-                const resuelto = e.estado === 'Resuelto'
-                return (
-                  <tr
-                    key={e.id}
-                    className={`border-t border-gray-100 ${eliminado ? 'opacity-60' : ''}`}
-                  >
-                    <td className="px-4 py-2 text-sm">{fechaDia(e.fecha_evento)}</td>
-                    <td className="px-4 py-2 text-sm">
-                      <Link to={`/animales/${e.animal_id}`} className="text-bosque hover:underline">
-                        {e.animales?.nombre ?? `Animal #${e.animal_id}`}
-                      </Link>
-                      {e.animales?.codigo && (
-                        <span className="block font-mono text-xs text-gray-500">
-                          {e.animales.codigo}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-sm">
-                      {e.tipo_evento}
-                      {e.medicamento && (
-                        <span className="block text-xs text-gray-500">{e.medicamento}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-sm">
-                      {eliminado ? (
-                        <span className="px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-xs">
-                          Eliminado
-                        </span>
-                      ) : (
-                        <select
-                          value={e.estado ?? 'Abierto'}
-                          disabled={resuelto || !puedeEditar || trabajando === e.id}
-                          onChange={(ev) => cambiarEstado(e, ev.target.value)}
-                          className="border border-gray-300 rounded-lg px-2 py-1 bg-white text-sm disabled:bg-gray-100"
+            </thead>
+            <tbody>
+              {cargando ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
+                    Cargando...
+                  </td>
+                </tr>
+              ) : visibles.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
+                    No hay eventos de salud para mostrar
+                  </td>
+                </tr>
+              ) : (
+                visibles.map((e, i) => {
+                  const eliminado = !!e.eliminado_en
+                  const resuelto = e.estado === 'Resuelto'
+                  return (
+                    <tr
+                      key={e.id}
+                      className={`border-t border-black/5 hover:bg-menta/40 ${
+                        i % 2 === 1 ? 'bg-crema/60' : ''
+                      } ${eliminado ? 'opacity-60' : ''}`}
+                    >
+                      <td className="px-5 py-3 text-sm whitespace-nowrap">
+                        {fechaDia(e.fecha_evento)}
+                      </td>
+                      <td className="px-5 py-3 text-sm">
+                        <Link
+                          to={`/animales/${e.animal_id}`}
+                          className="text-bosque font-bold hover:underline"
                         >
-                          {ESTADOS.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-sm">{fechaDia(e.fecha_proximo_refuerzo)}</td>
-                    <td className="px-4 py-2">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          onClick={() => setHistorial(e)}
-                          title="Historial del registro"
-                          className="p-1.5 rounded-lg hover:bg-black/5 text-gray-600"
-                        >
-                          <History className="w-4 h-4" />
-                        </button>
-                        {puedeEditar && !eliminado && !resuelto && (
-                          <button
-                            onClick={() => abrirEdicion(e)}
-                            title="Editar"
-                            className="p-1.5 rounded-lg hover:bg-black/5 text-bosque"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
+                          {e.animales?.nombre ?? `Animal #${e.animal_id}`}
+                        </Link>
+                        {e.animales?.codigo && (
+                          <span className="block font-mono text-xs text-gray-500">
+                            {e.animales.codigo}
+                          </span>
                         )}
-                        {puedeEliminar && !eliminado && (
-                          <button
-                            onClick={() => eliminar(e)}
-                            title="Eliminar"
-                            className="p-1.5 rounded-lg hover:bg-black/5 text-red-600"
+                      </td>
+                      <td className="px-5 py-3 text-sm">
+                        <div className="flex items-center gap-3">
+                          <span className="w-10 h-10 rounded-full bg-menta flex items-center justify-center text-xl shrink-0">
+                            {emojiTipo(e.tipo_evento)}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-marron">{e.tipo_evento}</p>
+                            {e.medicamento && (
+                              <p className="text-xs text-gray-500">{e.medicamento}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-sm">
+                        {eliminado ? (
+                          <span className="inline-flex rounded-full bg-gray-200 text-gray-700 px-3 py-1 text-sm font-bold">
+                            Eliminado
+                          </span>
+                        ) : (
+                          <select
+                            translate="no"
+                            value={e.estado ?? 'Abierto'}
+                            disabled={resuelto || !puedeEditar || trabajando === e.id}
+                            onChange={(ev) => cambiarEstado(e, ev.target.value)}
+                            className={`rounded-full px-3 py-1.5 text-sm font-bold border-0 disabled:opacity-90 ${claseEstado(e.estado)}`}
                           >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                            {ESTADOS.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
+                      </td>
+                      <td
+                        className={`px-5 py-3 text-sm ${
+                          refuerzoVencido(e) ? 'text-red-600 font-semibold' : 'text-marron'
+                        }`}
+                      >
+                        {fechaDia(e.fecha_proximo_refuerzo)}
+                        {refuerzoVencido(e) && (
+                          <span className="block text-xs font-normal">Vencido</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => setHistorial(e)}
+                            title="Historial del registro"
+                            className={`${botonRedondo} bg-sky-100 dark:bg-sky-900/30 text-sky-600 hover:brightness-95`}
+                          >
+                            <History className="w-5 h-5" />
+                          </button>
+                          {puedeEditar && !eliminado && !resuelto && (
+                            <button
+                              onClick={() => abrirEdicion(e)}
+                              title="Editar"
+                              className={`${botonRedondo} bg-menta text-bosque hover:brightness-95`}
+                            >
+                              <Pencil className="w-5 h-5" />
+                            </button>
+                          )}
+                          {puedeEliminar && !eliminado && (
+                            <button
+                              onClick={() => eliminar(e)}
+                              title="Eliminar"
+                              className={`${botonRedondo} bg-pink-100 dark:bg-pink-900/30 text-red-600 hover:bg-pink-200`}
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Pie sin letrero, como en el diseño */}
+      <div className="[&_.z-10]:hidden">
+        <PieGranja />
       </div>
 
       {editando && (
@@ -382,7 +482,12 @@ export default function EventosSanitarios() {
               </div>
               <div>
                 <label className="block text-sm text-gray-600 mb-1">Unidad (ml, mg...)</label>
-                <input value={f.unidad_dosis} onChange={set('unidad_dosis')} maxLength={20} className={campo} />
+                <input
+                  value={f.unidad_dosis}
+                  onChange={set('unidad_dosis')}
+                  maxLength={20}
+                  className={campo}
+                />
               </div>
             </div>
 
@@ -399,7 +504,12 @@ export default function EventosSanitarios() {
               </div>
               <div>
                 <label className="block text-sm text-gray-600 mb-1">Medicamento</label>
-                <input value={f.medicamento} onChange={set('medicamento')} maxLength={100} className={campo} />
+                <input
+                  value={f.medicamento}
+                  onChange={set('medicamento')}
+                  maxLength={100}
+                  className={campo}
+                />
               </div>
             </div>
 
@@ -416,7 +526,12 @@ export default function EventosSanitarios() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm text-gray-600 mb-1">Fecha del evento</label>
-                <input type="date" value={f.fecha_evento} onChange={set('fecha_evento')} className={campo} />
+                <input
+                  type="date"
+                  value={f.fecha_evento}
+                  onChange={set('fecha_evento')}
+                  className={campo}
+                />
               </div>
               <div>
                 <label className="block text-sm text-gray-600 mb-1">Próximo refuerzo</label>
@@ -465,7 +580,8 @@ export default function EventosSanitarios() {
         <Modal titulo="Historial del registro" onCerrar={() => setHistorial(null)}>
           <div className="space-y-3 text-sm">
             <p className="text-gray-600">
-              {historial.tipo_evento} · {historial.animales?.nombre ?? `Animal #${historial.animal_id}`}
+              {historial.tipo_evento} ·{' '}
+              {historial.animales?.nombre ?? `Animal #${historial.animal_id}`}
             </p>
             {(historial.eventos_sanitarios_historial ?? []).length === 0 ? (
               <p className="text-gray-500">Este evento no tiene acciones registradas.</p>
@@ -476,7 +592,9 @@ export default function EventosSanitarios() {
                     <span className="font-semibold">{h.accion}</span>
                     <span className="text-gray-500">
                       {' '}
-                      · {h.usuarios?.nombre_usuario ?? (h.usuario_id ? `Usuario #${h.usuario_id}` : 'Sin usuario')}
+                      ·{' '}
+                      {h.usuarios?.nombre_usuario ??
+                        (h.usuario_id ? `Usuario #${h.usuario_id}` : 'Sin usuario')}
                     </span>
                     <span className="block text-xs text-gray-500">{fechaHora(h.fecha)}</span>
                   </li>
@@ -486,7 +604,10 @@ export default function EventosSanitarios() {
             {historial.eliminado_en && (
               <p className="text-red-600">
                 Eliminado el {fechaHora(historial.eliminado_en)}
-                {historial.eliminado_por?.nombre_usuario ? ` por ${historial.eliminado_por.nombre_usuario}` : ''}.
+                {historial.eliminado_por?.nombre_usuario
+                  ? ` por ${historial.eliminado_por.nombre_usuario}`
+                  : ''}
+                .
               </p>
             )}
           </div>
