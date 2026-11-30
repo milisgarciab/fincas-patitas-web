@@ -1,172 +1,217 @@
 import { useState } from 'react'
-import { ExternalLink, LocateFixed, MapPin, Navigation } from 'lucide-react'
+import {
+  Crosshair,
+  ExternalLink,
+  Globe,
+  Info,
+  Map as IconoMapa,
+  MapPin,
+  Navigation,
+} from 'lucide-react'
 import { puede } from '../permisos'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
 const CLAVE = 'ubicacionFinca'
+const POR_DEFECTO = 'Colombia'
+
+// Acepta "4.711, -74.0721" o una dirección; devuelve null si no hay nada válido
+function leer(): string | null {
+  try {
+    const crudo = localStorage.getItem(CLAVE)
+    if (!crudo) return null
+    const v = JSON.parse(crudo)
+    if (typeof v === 'string' && v.trim()) return v
+    if (v && typeof v.texto === 'string' && v.texto.trim()) return v.texto
+  } catch {
+    // si está dañado, se ignora
+  }
+  return null
+}
+
+const REGEX_COORDENADAS = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/
+
+function esCoordenada(texto: string) {
+  const m = texto.match(REGEX_COORDENADAS)
+  if (!m) return false
+  const lat = Number(m[1])
+  const lng = Number(m[2])
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+}
 
 export default function Ubicacion() {
-  const editable = puede('ubicacion.editar')
-  const [guardada, setGuardada] = useState(localStorage.getItem(CLAVE) ?? '')
-  const [texto, setTexto] = useState(guardada)
-  const [satelite, setSatelite] = useState(false)
-  const [mensaje, setMensaje] = useState('')
+  const edita = puede('ubicacion.editar')
 
-  const consulta = guardada || 'Colombia'
-  const zoom = guardada ? 16 : 5
-  const src = `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}&z=${zoom}&t=${
-    satelite ? 'k' : 'm'
-  }&output=embed`
-  const enlaceMapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`
-  const enlaceRuta = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(consulta)}`
+  const guardada = leer()
+  const [entrada, setEntrada] = useState(guardada ?? '')
+  const [consulta, setConsulta] = useState(guardada ?? POR_DEFECTO)
+  const [vista, setVista] = useState<'mapa' | 'satelite'>('mapa')
+  const [aviso, setAviso] = useState('')
+  const [error, setError] = useState('')
+  const [buscandoGps, setBuscandoGps] = useState(false)
 
-  const guardar = (e: React.FormEvent) => {
-    e.preventDefault()
-    const limpio = texto.trim()
-    if (!limpio) return
-    localStorage.setItem(CLAVE, limpio)
-    setGuardada(limpio)
-    setMensaje('Ubicación guardada en este navegador.')
-  }
+  const coordenadas = esCoordenada(consulta)
+  const zoom = consulta === POR_DEFECTO ? 5 : coordenadas ? 16 : 14
+  const q = coordenadas ? consulta.replace(/\s+/g, '').replace(';', ',') : consulta
 
-  const quitar = () => {
-    localStorage.removeItem(CLAVE)
-    setGuardada('')
-    setTexto('')
-    setMensaje('Ubicación eliminada.')
+  const mapaUrl =
+    `https://www.google.com/maps?q=${encodeURIComponent(q)}` +
+    `&z=${zoom}&t=${vista === 'satelite' ? 'k' : 'm'}&hl=es&output=embed`
+  const abrirUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+  const rutaUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`
+
+  const guardar = () => {
+    setError('')
+    setAviso('')
+    const texto = entrada.trim()
+    if (!texto) {
+      setError('Escribe una dirección o unas coordenadas.')
+      return
+    }
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(texto))
+    } catch {
+      setError('No se pudo guardar en este navegador.')
+      return
+    }
+    setConsulta(texto)
+    setAviso('Ubicación guardada en este navegador.')
   }
 
   const usarMiUbicacion = () => {
-    setMensaje('')
+    setError('')
+    setAviso('')
     if (!navigator.geolocation) {
-      setMensaje('Tu navegador no permite obtener la ubicación.')
+      setError('Este navegador no permite obtener la ubicación.')
       return
     }
+    setBuscandoGps(true)
     navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        setTexto(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`),
-      () => setMensaje('No se pudo obtener tu ubicación. Revisa el permiso del navegador.'),
+      (pos) => {
+        const texto = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`
+        setEntrada(texto)
+        setConsulta(texto)
+        setBuscandoGps(false)
+        setAviso('Se usó tu ubicación actual. Pulsa "Guardar ubicación" para conservarla.')
+      },
+      () => {
+        setBuscandoGps(false)
+        setError('No se pudo obtener tu ubicación. Revisa el permiso del navegador.')
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
     )
   }
 
-  const campo =
-    'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-bosque/40'
+  const pestana = (activa: boolean) =>
+    `flex items-center gap-2 rounded-full px-5 py-2.5 font-bold transition ${
+      activa ? 'bg-bosque text-white shadow-sm' : 'bg-crema text-marron hover:bg-menta'
+    }`
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
-      <div className="flex items-center gap-3">
-        <span className="w-11 h-11 rounded-full bg-menta flex items-center justify-center">
-          <MapPin className="w-5 h-5 text-bosque" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold text-marron">Ubicación</h1>
-          <p className="text-sm text-gray-500">Dónde queda tu finca</p>
-        </div>
-      </div>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja titulo="Ubicación" subtitulo="Dónde queda tu finca" />
 
-      {editable ? (
-        <form onSubmit={guardar} className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
-          <label className="block text-sm font-semibold text-marron">
+      {/* Dirección o coordenadas */}
+      <section className="relative rounded-3xl bg-white shadow-sm p-6 flex flex-col sm:flex-row gap-5 sm:mx-6">
+        <span className="pointer-events-none absolute top-5 right-7 w-4 h-1 rounded bg-bosque/60 rotate-[-55deg]" />
+        <span className="pointer-events-none absolute top-9 right-5 w-4 h-1 rounded bg-bosque/60 rotate-[20deg]" />
+
+        <span className="w-24 h-24 rounded-full bg-menta flex items-center justify-center shrink-0">
+          <MapPin className="w-12 h-12 text-bosque" />
+        </span>
+
+        <div className="flex-1 min-w-0 space-y-3">
+          <label htmlFor="direccion" className="block font-display font-bold text-xl text-marron">
             Dirección o coordenadas
           </label>
           <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Ej: 4.711000, -74.072100  o  Vereda La Esperanza, Villeta"
-            className={campo}
+            id="direccion"
+            value={entrada}
+            onChange={(e) => setEntrada(e.target.value)}
+            disabled={!edita}
+            placeholder="Ej: 4.711000, -74.072100 o Vereda La Esperanza, Villeta"
+            className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-bosque/40 disabled:bg-gray-100 disabled:text-gray-500"
           />
-          <div className="flex flex-wrap gap-2">
+
+          <div className="flex flex-wrap gap-3">
             <button
-              type="submit"
-              className="bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-4 py-2"
+              onClick={guardar}
+              disabled={!edita}
+              className="flex items-center gap-2 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-full px-6 py-3 shadow-md disabled:opacity-50"
             >
+              <MapPin className="w-5 h-5" />
               Guardar ubicación
             </button>
             <button
-              type="button"
               onClick={usarMiUbicacion}
-              className="flex items-center gap-2 border border-bosque text-bosque font-semibold rounded-lg px-4 py-2 hover:bg-menta"
+              disabled={!edita || buscandoGps}
+              className="flex items-center gap-2 border-2 border-bosque text-bosque font-semibold rounded-full px-6 py-3 hover:bg-menta disabled:opacity-50"
             >
-              <LocateFixed className="w-4 h-4" />
-              Usar mi ubicación actual
+              <Crosshair className="w-5 h-5" />
+              {buscandoGps ? 'Buscando...' : 'Usar mi ubicación actual'}
             </button>
-            {guardada && (
-              <button
-                type="button"
-                onClick={quitar}
-                className="text-red-600 font-semibold px-3 py-2 hover:underline"
-              >
-                Quitar
-              </button>
-            )}
           </div>
-          {mensaje && <p className="text-sm text-bosque">{mensaje}</p>}
-          <p className="text-xs text-gray-500">
-            Se guarda solo en este navegador. Para ver las coordenadas de un punto: en Google
-            Maps, clic derecho sobre el lugar y toca los números.
-          </p>
-        </form>
-      ) : (
-        !guardada && (
-          <p className="bg-white rounded-2xl shadow-sm p-5 text-sm text-gray-600">
-            Todavía no se ha configurado la ubicación de la finca. Pídele al Administrador o al
-            Encargado que la agregue.
-          </p>
-        )
-      )}
 
-      <div className="bg-white rounded-2xl shadow-sm p-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
-          <div className="flex gap-1 bg-crema rounded-lg p-1">
-            <button
-              onClick={() => setSatelite(false)}
-              className={`px-3 py-1 rounded-md text-sm font-semibold ${
-                !satelite ? 'bg-bosque text-white' : 'text-marron'
-              }`}
-            >
+          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {aviso && <p className="text-bosque text-sm">{aviso}</p>}
+
+          <p className="flex items-start gap-2 text-xs text-gray-500">
+            <Info className="w-4 h-4 shrink-0 mt-0.5" />
+            {edita
+              ? 'Se guardará solo en este navegador. Para ver las coordenadas de un punto: en Google Maps, haz clic derecho sobre el lugar y toca los números.'
+              : 'Solo el Administrador y el Encargado pueden cambiar la ubicación de la finca.'}
+          </p>
+        </div>
+      </section>
+
+      {/* Mapa */}
+      <section className="rounded-3xl bg-white shadow-sm p-4 sm:p-5 space-y-4 sm:mx-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-2 mr-auto">
+            <button onClick={() => setVista('mapa')} className={pestana(vista === 'mapa')}>
+              <IconoMapa className="w-5 h-5" />
               Mapa
             </button>
-            <button
-              onClick={() => setSatelite(true)}
-              className={`px-3 py-1 rounded-md text-sm font-semibold ${
-                satelite ? 'bg-bosque text-white' : 'text-marron'
-              }`}
-            >
+            <button onClick={() => setVista('satelite')} className={pestana(vista === 'satelite')}>
+              <Globe className="w-5 h-5" />
               Satélite
             </button>
           </div>
 
-          {guardada && (
-            <div className="flex flex-wrap gap-3 text-sm font-semibold">
-              <a
-                href={enlaceMapa}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 text-bosque hover:underline"
-              >
-                <ExternalLink className="w-4 h-4" />
-                Abrir en Google Maps
-              </a>
-              <a
-                href={enlaceRuta}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 text-bosque hover:underline"
-              >
-                <Navigation className="w-4 h-4" />
-                Cómo llegar
-              </a>
-            </div>
-          )}
+          <a
+            href={abrirUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 text-sm"
+          >
+            <ExternalLink className="w-4 h-4" />
+            Abrir en Maps
+          </a>
+          <a
+            href={rutaUrl}
+            target="_blank"
+            rel="noreferrer"
+            title="Cómo llegar"
+            className="w-10 h-10 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-600 flex items-center justify-center"
+          >
+            <Navigation className="w-5 h-5" />
+          </a>
         </div>
 
         <iframe
+          key={mapaUrl}
           title="Mapa de la finca"
-          src={src}
+          src={mapaUrl}
+          className="w-full h-[420px] rounded-2xl border-0"
           loading="lazy"
-          allowFullScreen
           referrerPolicy="no-referrer-when-downgrade"
-          className="w-full h-[460px] rounded-xl border-0"
+          allowFullScreen
         />
+      </section>
+
+      {/* Pie sin letrero, como en el diseño */}
+      <div className="[&_.z-10]:hidden">
+        <PieGranja />
       </div>
     </div>
   )

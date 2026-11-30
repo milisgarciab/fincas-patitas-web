@@ -77,7 +77,7 @@ export default function Inicio() {
 
   useEffect(() => {
     api
-      .get('/animales', { params: { pagina: 1, limite: 100 } })
+      .get('/animales', { params: { page: 1, limit: 100 } })
       .then((r) => setAnimales(Array.isArray(r.data) ? r.data : r.data.data))
       .catch(() => {})
     api

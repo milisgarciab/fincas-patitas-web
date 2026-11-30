@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, Eye, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Camera, Eye, PawPrint, Pencil, Sprout, Trash2, User, X } from 'lucide-react'
 import { api } from '../api'
 import { aLista, cargarAnimales } from '../animalesLista'
 import type { AnimalResumen } from '../animalesLista'
 import { puede } from '../permisos'
 import Modal from '../components/Modal'
+import BannerGranja from '../components/BannerGranja'
+import { PieGranja } from '../components/BannerAlimentacion'
 
 interface Encargado {
   id: number
@@ -30,6 +32,13 @@ const encargadosDe = (p: any): Encargado[] =>
 
 const fechaDia = (f: string | null | undefined) =>
   f ? new Date(f).toLocaleDateString('es-CO', { timeZone: 'UTC' }) : '—'
+
+function claseEstado(estado?: string | null) {
+  const e = (estado ?? '').toLowerCase()
+  if (e === 'disponible') return 'bg-menta text-bosque-oscuro'
+  if (e === 'ocupado') return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200'
+  return 'bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-gray-200'
+}
 
 export default function Potreros() {
   const gestiona = puede('ubicacion.editar')
@@ -197,95 +206,113 @@ export default function Potreros() {
     }
   }
 
+  const botonRedondo = 'w-10 h-10 rounded-full flex items-center justify-center transition'
+
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-marron">Potreros</h1>
-          <p className="text-sm text-gray-500">Terrenos de la finca, su ocupación y encargados</p>
-        </div>
-        {gestiona && (
-          <button
-            onClick={() => abrirForm()}
-            className="flex items-center gap-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-4 py-2"
-          >
-            <Plus className="w-4 h-4" />
-            Nuevo potrero
-          </button>
-        )}
-      </div>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      <BannerGranja
+        titulo="Potreros"
+        subtitulo="Terrenos de la finca, su ocupación y encargados"
+        accionTexto={gestiona ? 'Nuevo potrero' : undefined}
+        onAccion={gestiona ? () => abrirForm() : undefined}
+      />
 
       {error && <p className="text-red-600">{error}</p>}
       {aviso && <p className="text-bosque text-sm">{aviso}</p>}
       {cargando && <p className="text-gray-500">Cargando...</p>}
 
       {!cargando && potreros.length === 0 && !error && (
-        <p className="text-gray-500">Todavía no hay potreros registrados.</p>
+        <p className="text-gray-500 text-center py-6">Todavía no hay potreros registrados.</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {potreros.map((p) => {
           const n = ocupados(p.id)
           const encs = encargadosDe(p)
           const lleno = p.capacidad_animales != null && n >= p.capacidad_animales
           return (
-            <div key={p.id} className="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <article
+              key={p.id}
+              className="rounded-3xl bg-white shadow-sm hover:shadow-md transition overflow-hidden flex flex-col"
+            >
               {p.foto_url ? (
-                <img src={p.foto_url} alt={p.nombre} className="h-36 w-full object-cover" />
+                <img src={p.foto_url} alt={p.nombre} className="h-48 w-full object-cover" />
               ) : (
-                <div className="h-36 bg-menta flex items-center justify-center text-4xl">🌿</div>
+                <div
+                  className="h-48 flex items-center justify-center text-6xl"
+                  style={{ background: 'linear-gradient(180deg, #d4f0fb 0%, #bfe08f 70%, #9fd06a 100%)' }}
+                >
+                  🌿
+                </div>
               )}
-              <div className="p-4 flex-1 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display font-bold text-lg text-marron">{p.nombre}</h2>
-                  <span className="px-2 py-0.5 rounded-full text-xs bg-menta text-bosque-oscuro">
+
+              <div className="p-5 flex-1 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display font-extrabold text-2xl text-marron leading-7">
+                    {p.nombre}
+                  </h2>
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-bold shrink-0 ${claseEstado(p.estado)}`}
+                  >
                     {p.estado ?? '—'}
                   </span>
                 </div>
-                <p className="text-sm text-gray-700">
+
+                <p className="flex items-center gap-3 text-marron">
+                  <PawPrint className="w-5 h-5 shrink-0" />
                   Animales:{' '}
-                  <span className={lleno ? 'font-semibold text-red-600' : 'font-semibold'}>
+                  <span className={lleno ? 'font-bold text-red-600' : 'font-semibold'}>
                     {n}
                     {p.capacidad_animales != null ? ` / ${p.capacidad_animales}` : ''}
                   </span>
                 </p>
-                {p.tamano_hectareas != null && (
-                  <p className="text-sm text-gray-500">{Number(p.tamano_hectareas)} hectáreas</p>
-                )}
-                <p className="text-sm text-gray-500">
-                  Encargados: {encs.length ? encs.map((e) => e.nombre).join(', ') : 'sin asignar'}
+                <p className="flex items-center gap-3 text-marron">
+                  <Sprout className="w-5 h-5 shrink-0 text-bosque" />
+                  {p.tamano_hectareas != null ? `${Number(p.tamano_hectareas)} hectáreas` : '—'}
+                </p>
+                <p className="flex items-start gap-3 text-marron">
+                  <User className="w-5 h-5 shrink-0 mt-0.5" />
+                  <span>
+                    Encargados: {encs.length ? encs.map((e) => e.nombre).join(', ') : 'sin asignar'}
+                  </span>
                 </p>
               </div>
-              <div className="flex gap-1 px-3 pb-3 justify-end">
+
+              <div className="flex gap-2 px-5 pb-5 justify-end">
                 <button
                   onClick={() => abrirDetalle(p)}
                   title="Ver detalle"
-                  className="p-1.5 rounded-lg hover:bg-black/5 text-bosque"
+                  className={`${botonRedondo} bg-menta text-bosque hover:brightness-95`}
                 >
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-5 h-5" />
                 </button>
                 {gestiona && (
                   <button
                     onClick={() => abrirForm(p)}
                     title="Editar"
-                    className="p-1.5 rounded-lg hover:bg-black/5 text-bosque"
+                    className={`${botonRedondo} bg-menta text-bosque hover:brightness-95`}
                   >
-                    <Pencil className="w-4 h-4" />
+                    <Pencil className="w-5 h-5" />
                   </button>
                 )}
                 {puedeEliminar && (
                   <button
                     onClick={() => eliminar(p)}
                     title="Eliminar"
-                    className="p-1.5 rounded-lg hover:bg-black/5 text-red-600"
+                    className={`${botonRedondo} bg-pink-100 dark:bg-pink-900/30 text-red-600 hover:bg-pink-200`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-5 h-5" />
                   </button>
                 )}
               </div>
-            </div>
+            </article>
           )
         })}
+      </section>
+
+      {/* Pie sin letrero, como en el diseño */}
+      <div className="[&_.z-10]:hidden">
+        <PieGranja />
       </div>
 
       {formAbierto && (

@@ -205,7 +205,7 @@ export default function AnimalDetalle() {
 
   useEffect(() => {
     setCargando(true)
-    cargar().finally(() => setCargando(false))
+    void cargar().finally(() => setCargando(false))
   }, [cargar])
 
   const eliminar = async () => {
@@ -357,7 +357,8 @@ export default function AnimalDetalle() {
                     Editar
                   </Link>
                   <button
-                    onClick={eliminar}
+                    type="button"
+                    onClick={() => void eliminar()}
                     disabled={eliminando}
                     className="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg px-3 py-2 disabled:opacity-50"
                   >
@@ -373,6 +374,7 @@ export default function AnimalDetalle() {
           <div className="flex flex-wrap gap-2">
             {PESTANAS.map((p) => (
               <button
+                type="button"
                 key={p.id}
                 onClick={() => setPestana(p.id)}
                 className={`px-4 py-2 rounded-lg font-semibold ${
@@ -587,6 +589,7 @@ export default function AnimalDetalle() {
                   <h2 className="font-display font-bold text-lg text-marron">Ubicación actual</h2>
                   {puedeTrasladar && (
                     <button
+                      type="button"
                       onClick={abrirTraslado}
                       className="flex items-center gap-1 bg-bosque hover:bg-bosque-oscuro text-white font-semibold rounded-lg px-3 py-2"
                     >
@@ -658,8 +661,11 @@ export default function AnimalDetalle() {
             </p>
 
             <div>
-              <label className="block text-sm text-gray-600 mb-1">Potrero de destino</label>
+              <label htmlFor="traslado-destino" className="block text-sm text-gray-600 mb-1">
+                Potrero de destino
+              </label>
               <select
+                id="traslado-destino"
                 value={destino}
                 onChange={(e) => setDestino(e.target.value)}
                 required

@@ -27,7 +27,7 @@ import Potreros from './pages/Potreros'
 import Lotes from './pages/Lotes'
 import Alimentacion from './pages/Alimentacion'
 import Pesos from './pages/Pesos'
-import { HubAnimales, HubUbicacion, HubInventario, HubAdministracion } from './pages/Menus'
+import { HubUbicacion, HubInventario, HubAdministracion } from './pages/Menus'
 import LotesInventario from './pages/LotesInventario'
 import Nacimientos from './pages/Nacimientos'
 import Catalogos from './pages/Catalogos'
@@ -73,7 +73,7 @@ export default function App() {
             <Route path="/lotes" element={<Lotes />} />
             <Route path="/alimentacion" element={<Alimentacion />} />
             <Route path="/pesos" element={<Pesos />} />
-<Route path="/ganado" element={<HubAnimales />} />
+<Route path="/ganado" element={<Navigate to="/animales" replace />} />
 <Route path="/nacimientos" element={<Nacimientos />} />
 <Route path="/inventario" element={<HubInventario />} />
 <Route path="/bodega/lotes" element={<LotesInventario />} />
