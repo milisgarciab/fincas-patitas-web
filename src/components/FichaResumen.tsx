@@ -6,6 +6,8 @@ interface Props {
   titulo: string
   valor: string
   colorValor?: string
+  /** Clases del título (por defecto, el tamaño pequeño de Usuarios y Bodega) */
+  tituloClase?: string
   /** Icono en círculo (Usuarios) en vez de cuadrado redondeado (Bodega) */
   redonda?: boolean
   /** Hojitas decorativas en la esquina */
@@ -18,6 +20,7 @@ export default function FichaResumen({
   titulo,
   valor,
   colorValor = 'text-marron',
+  tituloClase = 'text-sm font-semibold text-marron/80',
   redonda = false,
   adorno = false,
 }: Props) {
@@ -36,7 +39,7 @@ export default function FichaResumen({
       </span>
       <div>
         {/* translate="no" evita que el traductor cambie las palabras */}
-        <p translate="no" className="text-sm font-semibold text-marron/80">
+        <p translate="no" className={tituloClase}>
           {titulo}
         </p>
         <p className={`font-display font-extrabold text-4xl leading-9 ${colorValor}`}>{valor}</p>
