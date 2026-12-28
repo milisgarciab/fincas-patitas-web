@@ -24,6 +24,7 @@ import { limpiarSesion } from '../sesion'
 import ToggleTema from './ToggleTema'
 import Notificaciones from './Notificaciones'
 import ErrorPantalla from './ErrorPantalla'
+import { CerdoSentado, GallinaCuerpo, VacaAsomada } from './AnimalesGranja'
 
 interface Opcion {
   texto: string
@@ -105,10 +106,10 @@ export default function Layout() {
     }`
 
   const lateral = (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative overflow-hidden">
       <Link
         to="/inicio"
-        className="h-20 shrink-0 flex items-center gap-3 px-5 border-b border-black/5"
+        className="h-20 shrink-0 flex items-center gap-3 px-5 border-b border-black/5 relative z-10"
       >
         <span className="w-10 h-10 rounded-full bg-bosque flex items-center justify-center">
           <PawPrint className="w-5 h-5 text-white" />
@@ -119,7 +120,7 @@ export default function Layout() {
         </span>
       </Link>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 relative z-10">
         {menu.map((m) => {
           const Icono = m.icono
           return (
@@ -130,6 +131,20 @@ export default function Layout() {
           )
         })}
       </nav>
+
+      <div
+        className="sidebar-fondo-granja pointer-events-none absolute inset-x-0 bottom-0 h-44 z-0"
+        aria-hidden="true"
+      >
+        <svg className="absolute bottom-0 w-full h-20" viewBox="0 0 240 80" preserveAspectRatio="none">
+          <path d="M0 50 Q45 25 90 48 T180 46 T240 42 V80 H0Z" fill="#BFD79A" />
+          <path d="M0 62 Q48 40 96 60 T192 58 T240 54 V80 H0Z" fill="#82B45D" />
+          <path d="M18 64 l5-12 l5 12 M210 68 l6-16 l6 16 M72 70 l5-13 l5 13" stroke="#4F7A2B" strokeWidth="3" strokeLinecap="round" fill="none" />
+        </svg>
+        <VacaAsomada className="absolute bottom-7 -left-5 w-24 h-24 opacity-95" />
+        <CerdoSentado className="absolute bottom-2 left-[88px] w-20 h-20 opacity-95" />
+        <GallinaCuerpo className="absolute bottom-2 right-1 w-16 h-20 opacity-95" />
+      </div>
     </div>
   )
 
