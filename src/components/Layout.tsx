@@ -151,14 +151,14 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-crema">
       {/* Menú lateral fijo (computador) */}
-      <aside className="hidden lg:block fixed inset-y-0 left-0 w-60 bg-white border-r border-black/5 z-30">
+      <aside className="hidden lg:block fixed inset-y-0 left-0 w-60 bg-crema border-r border-black/5 z-30">
         {lateral}
       </aside>
 
       {/* Menú deslizable (celular) */}
       {menuMovil && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <aside className="w-60 bg-white h-full shadow-xl">{lateral}</aside>
+          <aside className="w-60 bg-crema h-full shadow-xl">{lateral}</aside>
           <button
             type="button"
             aria-label="Cerrar menú"
