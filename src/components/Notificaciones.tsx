@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, CalendarClock, HeartPulse, Package } from 'lucide-react'
+import { CalendarClock, HeartPulse, Package } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../api'
 import { hoyLocal } from '../fechas'
@@ -31,6 +31,57 @@ const aMs = (iso: string) => {
 }
 
 const plural = (n: number, palabra: string) => `${n} ${palabra}${n === 1 ? '' : 's'}`
+
+function Campana3D() {
+  return (
+    <svg
+      className="w-7 h-7"
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="campana-frente" x1="7" y1="5" x2="25" y2="27" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#B7D68A" />
+          <stop offset="0.48" stopColor="#76A94F" />
+          <stop offset="1" stopColor="#3D5F22" />
+        </linearGradient>
+        <linearGradient id="campana-borde" x1="5" y1="8" x2="27" y2="28" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#8DB660" />
+          <stop offset="1" stopColor="#2F4A1A" />
+        </linearGradient>
+        <radialGradient id="campana-brillo" cx="0" cy="0" r="1" gradientTransform="translate(11 9) rotate(55) scale(13 10)" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FBF6EA" stopOpacity="0.95" />
+          <stop offset="0.55" stopColor="#E8F0D8" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#E8F0D8" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <ellipse cx="16" cy="28.2" rx="10" ry="2" fill="#3D5F22" fillOpacity="0.22" />
+      <path
+        d="M13.2 7.2c0-1.55 1.25-2.8 2.8-2.8s2.8 1.25 2.8 2.8"
+        stroke="url(#campana-borde)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M16 7.5c-5.2 0-8.7 4.1-8.9 10.2-.1 3.2-1.25 5.15-3.15 6.35-.75.48-.43 1.65.48 1.65h23.14c.91 0 1.23-1.17.48-1.65-1.9-1.2-3.05-3.15-3.15-6.35C24.7 11.6 21.2 7.5 16 7.5Z"
+        fill="url(#campana-frente)"
+        stroke="url(#campana-borde)"
+        strokeWidth="1.15"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="16" cy="25.7" rx="11.7" ry="1.6" fill="#4F7A2B" />
+      <ellipse cx="16" cy="25.15" rx="9.7" ry="1.15" fill="#8DB660" />
+      <path
+        d="M13.1 9.2c-2.9 1.55-4.35 4.45-4.55 8.05-.12 2.25-.7 4.55-1.9 6.15 2.55-1.05 3.55-3.45 3.65-6.55.12-3.5 1.05-6.05 2.8-7.65Z"
+        fill="url(#campana-brillo)"
+      />
+      <circle cx="16" cy="27.1" r="2.25" fill="#3D5F22" />
+      <circle cx="15.25" cy="26.35" r="0.75" fill="#B7D68A" />
+    </svg>
+  )
+}
 
 function calcular(insumos: any[], gestaciones: any[], eventos: any[]): Aviso[] {
   const avisos: Aviso[] = []
@@ -142,7 +193,7 @@ export default function Notificaciones() {
         title="Notificaciones"
         aria-label="Notificaciones"
       >
-        <Bell className="w-5 h-5" />
+        <Campana3D />
         {avisos.length > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
             {avisos.length > 9 ? '9+' : avisos.length}
